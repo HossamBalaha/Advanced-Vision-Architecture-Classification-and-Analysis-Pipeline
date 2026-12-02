@@ -1,35 +1,40 @@
-import torch, traceback
-from PIL import Image
+import argparse
+import traceback
 from pathlib import Path
 from typing import Dict, List
-import matplotlib.pyplot as plt
-from torchvision import transforms
+
 import matplotlib.gridspec as gridspec
-from mpl_toolkits.axes_grid1 import make_axes_locatable
-from Step1PyTorchPretrainedViTPipeline import BuildViTModel
-from HMB.Utils import fprint
-from HMB.PyTorchHelper import LoadModel
-from HMB.Initializations import IMAGE_SUFFIXES
+import matplotlib.pyplot as plt
+import pandas as pd
+import torch
 from HMB.ExplainabilityHelper import CAMExplainerPyTorch
+from HMB.Initializations import IMAGE_SUFFIXES, UpdateMatplotlibSettings, IgnoreWarnings
+from HMB.PyTorchHelper import LoadModel
+from HMB.Utils import fprint, ReadProjectConfig
+from PIL import Image
+from mpl_toolkits.axes_grid1 import make_axes_locatable
+from torchvision import transforms
+
+from Phase1_PyTorchPretrainedViTPipeline import BuildViTModel
 
 
 def RunAdvancedXaiOnDataset(
-  model: torch.nn.Module,
-  datasetPath: str,
-  splitName: str,
-  outputDirectory: str,
-  classNames: Dict[int, str],
-  imageSize: int = 224,
-  maxImagesPerClass=25,
-  methods: List[str] = [
-    "integratedgradients",
-    "smoothgrad",
-    "rise",
-    "featureablation",
-    "vitgradcam",
-    "vitxgradcam",
-    "viteigencam",
-  ]
+    model: torch.nn.Module,
+    datasetPath: str,
+    splitName: str,
+    outputDirectory: str,
+    classNames: Dict[int, str],
+    imageSize: int = 224,
+    maxImagesPerClass=25,
+    methods: List[str] = [
+      "integratedgradients",
+      "smoothgrad",
+      "rise",
+      "featureablation",
+      "vitgradcam",
+      "vitxgradcam",
+      "viteigencam",
+    ]
 ) -> None:
   '''
   Runs advanced XAI methods on a dataset split and generates a combined figure.
@@ -50,8 +55,9 @@ def RunAdvancedXaiOnDataset(
     classKey: list((splitPath / className).rglob("*"))
     for classKey, className in classNames.items()
   }
-  # Initialize the image files list.
+  # Initialize the list for image files and their corresponding classes.
   imageFiles = []
+  imageClasses = []
 
   # Iterate over the files' dictionary.
   for classKey, fileList in files.items():
@@ -64,6 +70,17 @@ def RunAdvancedXaiOnDataset(
     limitedFiles = validFiles[:maxImagesPerClass]
     # Extend the image files list.
     imageFiles.extend(limitedFiles)
+    # Extend the image classes list.
+    imageClasses.extend([classKey] * len(limitedFiles))
+
+  fprint(f"Total images to process: {len(imageFiles)} from split \"{splitName}\".")
+  fprint(f"Output directory for XAI results: {outputDirectory}.")
+  fprint(f"Using the following XAI methods: {methods}.")
+  for imgPath in imageFiles:
+    fprint(
+      f"Image: {imgPath} | "
+      f"Class: {classNames.get(imageClasses[imageFiles.index(imgPath)], 'Unknown')}"
+    )
 
   # Determine the device to use.
   deviceName = "cuda" if torch.cuda.is_available() else "cpu"
@@ -104,16 +121,8 @@ def RunAdvancedXaiOnDataset(
         # Compute the predicted probability.
         predProb = torch.softmax(outputs, dim=1)[0, predClass].item()
 
-      # Initialize the true class name.
-      trueClassName = "Unknown"
-      # Iterate over class names mapping.
-      for classKey, className in classNames.items():
-        # Check if the class name is in the image path.
-        if (className in str(imgPath)):
-          # Update the true class name.
-          trueClassName = className
-          # Break the loop.
-          break
+      # Get the true class name from the mapping.
+      trueClassName = classNames.get(imageClasses[imageFiles.index(imgPath)], "Unknown")
 
       # Print the processing status.
       fprint(f"Processing: {imgPath.name} | True: {trueClassName} | Pred: {predClass} ({predProb:.2f})")
@@ -152,7 +161,10 @@ def RunAdvancedXaiOnDataset(
       axOrig.imshow(imgDisplay, extent=[0, imageSize, imageSize, 0])
       # Set the title for the original image.
       predClassName = classNames.get(predClass, "Unknown")
-      axOrig.set_title(f"Original\nPred: {predClassName} ({predProb:.2f})", fontsize=12, fontweight="bold")
+      axOrig.set_title(
+        f"Original Cls: {trueClassName}\nPred: {predClassName} "
+        f"({predProb:.2f})", fontsize=12, fontweight="bold"
+      )
       # Turn off the axis for the original image.
       axOrig.axis("off")
       fprint("Original image shape: ", imgDisplay.size)
@@ -191,9 +203,11 @@ def RunAdvancedXaiOnDataset(
       # fig.subplots_adjust(left=0.05, right=0.95, bottom=0.05, top=0.95, wspace=0.1, hspace=0.1)
 
       # Construct the save path for the figure and save it as PNG.
-      plt.savefig(outputDir / f"XAI_{imgPath.stem}.png", dpi=750, bbox_inches="tight")
+      # plt.savefig(outputDir / f"XAI_{imgPath.stem}.png", dpi=720, bbox_inches="tight")
+      plt.savefig(outputDir / f"XAI_{imgPath.stem}.png", dpi=720)
       # Save the figure to the specified path as PDF.
-      plt.savefig(outputDir / f"XAI_{imgPath.stem}.pdf", dpi=750, bbox_inches="tight")
+      # plt.savefig(outputDir / f"XAI_{imgPath.stem}.pdf", dpi=720, bbox_inches="tight")
+      plt.savefig(outputDir / f"XAI_{imgPath.stem}.pdf", dpi=720)
       # Close the figure to free memory.
       plt.close(fig)
 
@@ -209,70 +223,141 @@ def RunAdvancedXaiOnDataset(
   fprint(f"Advanced XAI processing completed. Results saved to: {outputDir}")
 
 
-if __name__ == "__main__":
+if (__name__ == "__main__"):
   # Print the starting message.
   fprint("Starting Advanced ViT XAI Pipeline...")
+  IgnoreWarnings()
+  UpdateMatplotlibSettings()
 
-  datasetPath = r"/path/to/your/dataset"  # Update this path to your dataset location.
-  splitName = "test"  # Specify the dataset split to use (e.g., "train", "val", "test").
-  modelCheckpointPath = r"/path/to/your/modelCheckpoint.pth"  # Update this path to your model checkpoint.
-  outputDir = Path(r"/path/to/output/directory/xai")  # Update this path to your desired output directory.
-  # Define the class names mapping.
-  classNamesMapping: Dict[int, str] = {
-    0: "Grade_1",
-    1: "Grade_2",
-    2: "Grade_3",
-  }
+  # Initialize the argument parser for command-line interface.
+  parser = argparse.ArgumentParser(description="Advanced ViT XAI on Dataset")
+  # Add the command-line argument for the configuration file.
+  parser.add_argument(
+    "--config",
+    type=str,
+    default="config.pytorch.yaml",
+    help="Path to the YAML or JSON configuration file"
+  )
+  # Parse the command-line arguments into a namespace object.
+  args = parser.parse_args()
+  # Load the configuration from the file.
+  config = ReadProjectConfig(args.config)
 
-  # Define the model name.
-  modelName = "ConvNeXtV2"
+  # Extract base parameters for the experiment grid.
+  baseOutputDir = str(Path(config.get("OutputDir", "Results")).parent)
+  fprint("Getting the results from:", baseOutputDir)
 
-  # Determine the device to use.
-  device = "cuda" if torch.cuda.is_available() else "cpu"
-  # Define the effective image size.
-  effectiveImageSize = 224
-  # Define the maximum number of images per class to process.
-  maxImagesPerClass = 5
+  # Extract the data dir from the configs.
+  datasetPath = config.get("DataDir", "./data")
+  fprint("Dataset path:", datasetPath)
 
-  # Define the number of classes.
+  devicePref = config.get("Device", "auto")
+  # Determine the computation device.
+  if (devicePref == "auto"):
+    # Use CUDA if available, otherwise CPU.
+    device = "cuda" if (torch.cuda.is_available()) else "cpu"
+  else:
+    # Use the specified device.
+    device = devicePref
+  fprint(f"Using device: {device}.")
+
+  # Extract the maximum number of images per class for explainability from the configuration.
+  maxImagesPerClass = int(config.get("MaxImagesPerClass", 25))
+  fprint(f"Max images per class for explainability: {maxImagesPerClass}.")
+
+  # Extract the split name for explainability from the configuration.
+  splitName = config.get("TargetSplit", "test")
+  fprint(f"Using split \"{splitName}\" for explainability.")
+
+  # Find the best model checkpoint path from the configuration or use a specific checkpoint if provided.
+  specificCheckpointPath = config.get("SpecificCheckpointPath", None)
+  if (specificCheckpointPath is not None):
+    modelCheckpointPath = specificCheckpointPath
+  else:
+    # If no specific checkpoint is provided, use the best checkpoint from the RawResults csv file.
+    csvRawPath = Path(baseOutputDir) / "RawResults.csv"
+    if (not csvRawPath.exists()):
+      raise FileNotFoundError(f"`RawResults.csv` not found at {csvRawPath}. Cannot determine best model checkpoint.")
+    records = pd.read_csv(csvRawPath)
+    # Filter records for the specified split and find the best model based on validation accuracy.
+    splitRecords = records[records["SplitName"] == splitName.lower().capitalize()]
+    if (splitRecords.empty):
+      raise ValueError(f"No records found for split \"{splitName}\" in `RawResults.csv`.")
+    bestRecordIdx = splitRecords.loc[splitRecords["Weighted Accuracy"].idxmax()]
+    modelCheckpointPath = Path(baseOutputDir) / bestRecordIdx["ExperimentName"] / bestRecordIdx[
+      "RunName"] / "FinalModel.pt"
+    if (not Path(modelCheckpointPath).exists()):
+      raise FileNotFoundError(f"Best model checkpoint not found at {modelCheckpointPath}. Please check the path.")
+  fprint(f"Using model checkpoint: {modelCheckpointPath}.")
+
+  # Define the output directory for the explainability results based on the best model's experiment and run names.
+  outputDirectory = Path(baseOutputDir) / bestRecordIdx["ExperimentName"] / bestRecordIdx[
+    "RunName"] / "XAI_Results_Advanced"
+  modelName = bestRecordIdx["ExperimentName"].split("-")[1]
+  fprint(f"Detected model name: {modelName}.")
+
+  # Determine effective image size based on model.
+  imageSize = int(config.get("ImageSize", 224))
+  effectiveImageSize = imageSize
+  if (modelName == "SwinTransformerV2" or modelName == "SwinV2"):
+    effectiveImageSize = 256
+    fprint(f"Detected SwinTransformerV2. Overriding image size to {effectiveImageSize}.")
+
+  # Define the class names mapping for the annotations using integer keys and CamelCase values.
+  # Determine the target train directory.
+  targetDir = Path(datasetPath) / "train"
+  # Get sorted list of class directories.
+  classDirs = sorted([d for d in targetDir.iterdir() if (d.is_dir())])
+  # Create the class names mapping.
+  classNamesMapping = {i: d.name for i, d in enumerate(classDirs)}
   numClasses = len(classNamesMapping)
-  # Print the class names mapping.
-  fprint(f"Class names mapping: {classNamesMapping}")
+  fprint(f"Class names mapping: {classNamesMapping}.")
 
-  # Print the model building message.
-  fprint("Building model...")
-  # Build the ViT model.
+  # Build the ViT model with the specified image size.
+  # secondaryModel is used for models like CLIP that require a separate visual encoder.
   model, secondaryModel = BuildViTModel(modelName, numClasses, device, effectiveImageSize)
   # Move the model to the specified device.
   model = model.to(device)
-  # Load the model weights.
-  model = LoadModel(model, modelCheckpointPath, device)
+  # Load the best model weights from the checkpoint.
+  # model.load_state_dict(torch.load(modelCheckpointPath, weights_only=False))
+  # Load the best model from the checkpoint for evaluation.
+  trainedModel = LoadModel(model, filename=modelCheckpointPath, device=device)
+
   # Set the model to evaluation mode.
   model.eval()
 
-  # Check if the output directory does not exist.
-  if (not outputDir.exists()):
-    # Create the output directory.
-    outputDir.mkdir(parents=True, exist_ok=True)
-    # Print the creation message.
-    fprint(f"Created output directory: {outputDir}")
+  if (not outputDirectory.exists()):
+    # Create the output directory if it does not exist.
+    outputDirectory.mkdir(parents=True, exist_ok=True)
+    fprint(f"Created output directory: {outputDirectory}.")
 
   # Run the advanced XAI on the dataset.
   RunAdvancedXaiOnDataset(
     model=model,
     datasetPath=datasetPath,
     splitName="test",
-    outputDirectory=str(outputDir),
+    outputDirectory=str(outputDirectory),
     classNames=classNamesMapping,
     imageSize=effectiveImageSize,
     maxImagesPerClass=maxImagesPerClass,
     methods=[
-      "integratedgradients",
-      "smoothgrad",
+      # "integratedgradients",
+      # "smoothgrad",
       # "rise",
-      "featureablation",
+      # "featureablation",
       "vitgradcam",
-      "vitxgradcam",
+      # "vitxgradcam",
       "viteigencam",
+      "scorecam",
+      "eigencam",
+      "xgradcam",
+      # "gradcam",
+      # "gradcampp",
+      # "layercam",
+      # "ablationcam",
+      # "saliency",
+      # "occlusion",
+      # "gradxinput",
+      # "smoothgradcampp",
     ]
   )

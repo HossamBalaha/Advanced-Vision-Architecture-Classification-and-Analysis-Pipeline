@@ -6,10 +6,11 @@
 
 # --- Data and Output Paths ---
 # Path to the root directory of your dataset.
-DataDir: "/path/to/your/dataset"
+DataDir: "/path/to/dataset/root"
 
 # Directory where results, models, and logs will be saved.
-OutputDir: "/path/to/your/output"
+# Add "Exp-" at the end if you want to store on this format "/path/to/experiments/folder/Exp-XXXXX".
+OutputDir: "/path/to/experiments/folder/Exp-"
 
 # --- Model Configuration ---
 # Pass a list to run multiple models. The script will loop through all combinations.
@@ -21,8 +22,25 @@ OutputDir: "/path/to/your/output"
 # "FractalResonanceViTModel", "TopologicalQuantumViTModel", "HolographicInterferenceViTModel",
 # "NeuromorphicLiquidStateViTModel".
 ModelName:
+  - "DeiT"
+  - "FastViT"
+  - "SwinTransformerV2"
   - "ConvNeXtV2"
-  - "EVA02"
+  - "QuantumResNet"
+
+# UsePretrainedCustomModels and PretrainedModelName keys are used with the following models only:
+# VisionKANModel
+# NeuralODEViTModel
+# SpikingViTModel
+# HypernetworkViTModel
+# LiquidSSMViTModel
+# TestTimeEvolvingViTModel
+# TensorNetworkEntangledViTModel
+# DiffusionPriorEnergyViTModel
+# FractalResonanceViTModel
+# TopologicalQuantumViTModel
+# HolographicInterferenceViTModel
+# NeuromorphicLiquidStateViTModel
 
 # Enable loading pretrained ImageNet weights into custom from-scratch models.
 # When enabled, compatible layers (patch embedding, class token, positional embedding,
@@ -50,7 +68,6 @@ Optimizer:
 # Available Options: "CrossEntropy", "Focal", "LabelSmoothing".
 LossFunction:
   - "Focal"
-  - "CrossEntropy"
 
 # Initial learning rate for the optimizer.
 # Note: If using "Prodigy", this value is ignored as it auto-tunes the learning rate.
@@ -67,10 +84,10 @@ Scheduler: "None"
 ImageSize: 224
 
 # Number of samples per batch.
-BatchSize: 16
+BatchSize: 64
 
 # Maximum number of training epochs.
-NumEpochs: 100
+NumEpochs: 1
 
 # Number of epochs with no improvement after which training will be stopped (Early Stopping).
 Patience: 25
@@ -101,7 +118,7 @@ CutmixAlpha: 1.0
 
 # Label smoothing value (0.0 to 1.0).
 # Used when LossFunction is set to "LabelSmoothing". A value of 0.1 is recommended for most tasks.
-# Also used when `UseMixup` is enabled, as MixUp implicitly applies label smoothing.
+# Also used when `UseMixup` is enabled, as MixUP implicitly applies label smoothing.
 LabelSmoothing: 0.1
 
 # --- Pipeline Control Parameters (Previously Hardcoded) ---
@@ -156,3 +173,390 @@ LambdaTopo: 0.1
 # Weighting factor for the contrastive Wasserstein loss against class prototypes.
 # Controls the strength of the distributional alignment in the feature space.
 LambdaContrastive: 0.1
+
+# --- Phases 3 to Phase 16 Hyperparameters ---
+# Shared analysis keys used by Phase 3 to Phase 16 (the XAI phases, the
+# calibration, robustness, embedding, precision-recall, cross-experiment
+# statistical, inference efficiency, threshold optimization, misclassification
+# stability, ablation effect, uncertainty decomposition, dataset cartography,
+# selective prediction, and accuracy-efficiency Pareto analyses).
+# Define the split to use for the analysis. Options: "train", "val", "test".
+TargetSplit: "test"
+
+# Path to a specific model checkpoint for the analysis.
+# Leave null to use the best checkpoint from training.
+SpecificCheckpointPath: null
+
+# Define the max images per class for the XAI interpretation set.
+# This limits the number of samples per class used for generating explanations (e.g., Grad-CAM, Integrated Gradients).
+MaxImagesPerClass: 5
+
+# Define the metric to use for analysis.
+StatMetric: "Weighted F1"
+
+# Enable bootstrapping of the test set to generate a metric distribution per seed.
+CrossStatBootstrap: true
+
+# Define the number of bootstrap resamples drawn per seed.
+CrossStatBootstrapSamples: 1000
+
+# Define the random seed controlling the bootstrap resampling (shared across seeds for pairing).
+CrossStatBootstrapSeed: 42
+
+# Define the significance level used for confidence intervals and hypothesis testing.
+CrossStatAlpha: 0.05
+
+# Optional explicit prediction filename located inside the split folder.
+# Leave null to auto-detect common prediction files.
+CrossStatPredictionFile: null
+
+
+# ==============================================================================
+# THRESHOLD OPTIMIZATION ANALYSIS (Phase10_ThresholdOptimizationAnalysis).
+# ==============================================================================
+# Post-hoc per-class decision-threshold tuning on the exported detailed
+# prediction tables of the reference experiment: the per-class probability
+# scales are tuned on the tuning split through a coordinate-ascent search over
+# the candidate grid (maximizing the StatMetric objective), applied to the
+# TargetSplit, and compared against the plain argmax baseline with paired
+# bootstrap confidence intervals, per-class metric deltas, and aggregated
+# cross-seed summaries. Every key defaults to a sensible value, so the whole
+# section can be omitted.
+ThresholdAnalysis:
+  # Split whose detailed predictions tune the per-class scales.
+  TuningSplit: "val"
+  # Candidate scale grid searched per class by the coordinate ascent
+  # (1.0 is the argmax baseline; values below 1.0 suppress a class and values
+  # above 1.0 boost it - useful for minority classes).
+  ScaleGrid: [ 0.5, 0.75, 1.0, 1.25, 1.5, 2.0 ]
+  # Number of full coordinate-ascent sweeps (stops early when converged).
+  CoordinateAscentPasses: 2
+  # Number of paired bootstrap resamples of the test improvement.
+  BootstrapSamples: 1000
+  # Random seed controlling the bootstrap resampling.
+  BootstrapSeed: 42
+  # Figure resolution of the exported figures.
+  Dpi: 720
+
+
+# ==============================================================================
+# MISCLASSIFICATION STABILITY ANALYSIS (Phase11_MisclassificationStabilityAnalysis).
+# ==============================================================================
+# Failure analysis of the exported detailed prediction tables of the reference
+# experiment: the per-class error rates with their cross-seed mean and
+# standard deviation, the mean confusion matrix, the top confused class pairs,
+# the confidence behavior of the correct versus the misclassified samples, and
+# the cross-seed per-sample error stability (persistent errors, fluctuating
+# samples, and the stable-correct majority). Every key defaults to a sensible
+# value, so the whole section can be omitted.
+ErrorStability:
+  # Confidence level (maximum predicted probability) above which a
+  # misclassified sample counts as an overconfident error.
+  ConfidenceThreshold: 0.9
+  # Number of top confused class pairs reported from the mean confusion matrix.
+  TopConfusedPairs: 10
+  # Figure resolution of the exported figures.
+  Dpi: 720
+
+
+# ==============================================================================
+# ABLATION EFFECT DECOMPOSITION (Phase12_AblationEffectDecomposition).
+# ==============================================================================
+# Matched-pair factor analysis of the experiment grid collected in
+# RawResults.csv: the records are grouped into matched contexts in which every
+# factor except the studied one is identical, the seed runs of two factor
+# values inside the same context are paired by their run names, and the
+# per-seed metric deltas are bootstrapped into confidence intervals of the
+# mean marginal effect (one forest plot per factor plus the pooled means of
+# every factor value). Every key defaults to a sensible value, so the whole
+# section can be omitted.
+AblationEffect:
+  # Experiment-grid factors studied by the decomposition (columns of
+  # RawResults.csv built from the experiment names by Phase2B).
+  Factors: [ "ModelName", "OptimizerName", "BatchSize", "LossFunction" ]
+  # Minimum number of shared seed runs a comparison needs for a bootstrap
+  # confidence interval (comparisons with fewer shared seeds keep their mean
+  # delta but are reported without a CI and never flagged significant).
+  MinSeedsForCI: 2
+  # Number of bootstrap resamples of the mean paired deltas.
+  BootstrapSamples: 1000
+  # Random seed controlling the bootstrap resampling.
+  BootstrapSeed: 42
+  # Figure resolution of the exported figures.
+  Dpi: 720
+
+
+# ==============================================================================
+# UNCERTAINTY DECOMPOSITION ANALYSIS (Phase13_UncertaintyDecompositionAnalysis).
+# ==============================================================================
+# Deep-ensemble decomposition of the predictive uncertainty of the reference
+# experiment: the seed runs form an ensemble over the identical aligned test
+# set, and every sample's total uncertainty splits into the aleatoric
+# component (the mean entropy of the seed distributions) and the epistemic
+# component (the mutual information between the seed members and the label).
+# The phase reports the per-sample decomposition, the per-class profiles (the
+# real dataset class names), the epistemic separation against the ensemble
+# errors, and the uncertainty landscape figures. Every key defaults to a
+# sensible value, so the whole section can be omitted.
+UncertaintyDecomposition:
+  # Number of most epistemically uncertain samples exported in the summary.
+  TopUncertainSamples: 20
+  # Figure resolution of the exported figures.
+  Dpi: 720
+
+
+# ==============================================================================
+# DATASET CARTOGRAPHY AND LABEL-NOISE AUDIT (Phase14_DatasetCartographyLabelNoise).
+# ==============================================================================
+# Dataset-quality audit of the reference experiment: every sample is mapped
+# onto the cartography plane (the mean confidence across the seed runs versus
+# the confidence spread) and partitioned into the learnability regions
+# (easy-to-learn, hard-to-learn, ambiguous, and borderline). Samples the seed
+# ensemble consistently and confidently predicts as another class than the
+# annotated label are exported as label-noise candidates for manual review.
+# Every key defaults to a sensible value, so the whole section can be omitted.
+DatasetCartography:
+  # Mean-confidence boundary of the easy-to-learn region.
+  HighConfidence: 0.9
+  # Mean-confidence boundary of the hard-to-learn region.
+  LowConfidence: 0.5
+  # Confidence-spread boundary separating the ambiguous region.
+  StdThreshold: 0.1
+  # Minimum fraction of seed runs agreeing on the wrong class of a
+  # label-noise candidate.
+  MinAgreement: 0.8
+  # Number of label-noise candidates exported for manual review.
+  TopCandidates: 25
+  # Number of confidence bins of the correctness profile.
+  ConfidenceBins: 10
+  # Figure resolution of the exported figures.
+  Dpi: 720
+
+
+# ==============================================================================
+# SELECTIVE PREDICTION AND RISK-COVERAGE ANALYSIS (Phase15_SelectivePredictionRiskCoverage).
+# ==============================================================================
+# Selective-prediction analysis of the reference experiment: the samples are
+# ranked by the model confidence and the coverage of the most-confident
+# predictions sweeps from 0 to 1, producing the risk-coverage curves, the AURC
+# and E-AURC of every seed run, the minimal coverage reaching every target
+# accuracy, and the per-class retention at the strictest target (which classes
+# stay covered and which are abandoned when the model abstains). Every key
+# defaults to a sensible value, so the whole section can be omitted.
+SelectivePrediction:
+  # Target accuracies whose minimal coverage is resolved.
+  TargetAccuracies: [ 0.99, 0.95, 0.90 ]
+  # Figure resolution of the exported figures.
+  Dpi: 720
+
+
+# ==============================================================================
+# ACCURACY-EFFICIENCY PARETO FRONT ANALYSIS (Phase16_AccuracyEfficiencyParetoFront).
+# ==============================================================================
+# Cross-model trade-off analysis continuing from the Phase9 inference
+# efficiency profiling: every model of the grid is profiled with the same HMB
+# efficiency protocol and merged with its cross-seed accuracy distribution
+# from RawResults.csv; the phase resolves the Pareto front of the accuracy
+# against every configured efficiency dimension, the efficiency-ratio rankings
+# (accuracy per ms, per GFLOP, per million parameters, and per memory MB), and
+# the trade-off figures with the Pareto members highlighted. Every key
+# defaults to a sensible value, so the whole section can be omitted.
+EfficiencyPareto:
+  # Efficiency dimensions of the Pareto fronts (columns of the profiling
+  # outputs: AverageLatencyMs, TotalGFLOPs, ParameterCount, PeakMemoryMb,
+  # TrainingMemoryMb, InferenceSamplesPerSec - note that a larger
+  # InferenceSamplesPerSec is better, so it is not a Pareto-minimized cost).
+  Dimensions: [ "AverageLatencyMs", "TotalGFLOPs", "ParameterCount", "PeakMemoryMb" ]
+  # Warmup forward passes of the local latency re-measurement that backs up
+  # the HMB micro-benchmark whenever it returns an invalid latency (zero or
+  # non-finite - observed on SwinTransformerV2).
+  LatencyWarmupIterations: 10
+  # Timed forward passes of the local latency re-measurement.
+  LatencyMeasureIterations: 100
+  # Recount the inference GFLOPs with the attention-aware PyTorch flop
+  # counter (multiply-accumulate convention - restores the literature-
+  # comparable cost of the transformer architectures; the raw HMB value stays
+  # in the HmbTotalGFLOPs column of the exported table).
+  RecountGFLOPs: true
+  # Figure resolution of the exported figures.
+  Dpi: 720
+
+
+# ==============================================================================
+# ROBUSTNESS AND PERTURBATION ANALYSIS (Phase5_RobustnessPerturbationAnalysis).
+# ==============================================================================
+# Optional knobs of the robustness analysis. Every key defaults to the exact
+# behavior of the previous version, so the whole section can be omitted.
+Robustness:
+  # Perturbation families evaluated by the analysis (offered by the HMB helper:
+  # gaussian, brightness, jpeg, speckle, contrast).
+  Perturbations: [ "gaussian", "brightness", "jpeg", "speckle", "contrast" ]
+  # Severity levels evaluated per perturbation family.
+  SeverityLevels: [ 0.1, 0.2, 0.3, 0.4, 0.5 ]
+  # Maximum number of samples evaluated per perturbation family.
+  MaxSamples: 200
+  # Data split evaluated by the analysis (defaults to the TargetSplit above).
+  Subset: "test"
+  # Figure resolution of the robustness figures.
+  Dpi: 720
+
+
+# ==============================================================================
+# PROJECT SETTINGS (AltPhase1 and AltPhase2).
+# ==============================================================================
+# Shared project-level settings consumed by the alternative model-zoo and
+# fusion studies (AltPhase1_ModelZooIndividualExperiments.py and
+# AltPhase2_TopKFusionStudy.py - an alternative approach standing outside the
+# numbered analysis sequence of Phase1 to Phase11).
+Project:
+  # Root directory receiving the ViT-ModelZoo_<Timestamp> and
+  # ViT-ModelZoo-Fusion_<Timestamp> study folders. Leave null to place the
+  # studies next to the main pipeline's experiment folders (the parent
+  # directory of OutputDir).
+  ResultsRoot: null
+
+
+# ==============================================================================
+# MODEL-ZOO STUDY (AltPhase1_ModelZooIndividualExperiments.py).
+# ==============================================================================
+# The alternative model-zoo study: every model runs as its own complete
+# individual experiment through the same pipeline and the identical shared
+# protocol (same data split, same optimizer, same loss, same seed, same
+# hyperparameters) - no model plays the baseline of another model. Each model
+# owns its complete artifact bundle: checkpoint, training curves, the full
+# per-split interpretation set of the main pipeline (confusion matrix, ROC
+# curves, classification report, metrics JSON, and detailed predictions) plus
+# the probability-level extras (per-class probabilities, reliability diagram,
+# precision-recall curves, score distributions, misclassified samples, and the
+# bootstrap ranking metrics), its own logs, and its own resource profile.
+# The command line carries only the optional --config path: every setting
+# lives in this file.
+#
+# This section REUSES the existing configuration above as the source of
+# truth: the architectures come from ModelName, the shared trial seed from the
+# first Seeds entry, and the shared protocol from the existing training keys
+# (the first Optimizer and LossFunction entries, NumEpochs, BatchSize,
+# ImageSize, LearningRate, Patience, Scheduler, and Device). Every key below
+# only overrides those inherited values when set; leave null or empty to
+# inherit.
+ModelZoo:
+  # Architectures of the study. Leave empty to inherit the existing ModelName
+  # list above (any ModelName option works here - see the ModelName comment
+  # for the full list).
+  Models: [ ]
+  # Ranking metric used to order the finished models and pick the top-K. All
+  # ranking metrics are computed from the exported per-sample prediction
+  # probabilities. One of: TestMacroF1, TestAccuracy, TestRocAuc.
+  SelectionMetric: "TestMacroF1"
+  # Number of top models selected for the fusion study.
+  TopK: 3
+  # Optional shared trial seed overriding the first Seeds entry.
+  Seed: null
+  # Optional shared-protocol overrides applied identically to every zoo model;
+  # leave null to inherit the existing top-level keys above.
+  OptimizerName: null
+  LossFunction: null
+  NumEpochs: null
+  BatchSize: null
+  ImageSize: null
+  LearningRate: null
+  Patience: null
+  Scheduler: null
+  Device: null
+
+
+# ==============================================================================
+# FUSION STUDY (AltPhase2_TopKFusionStudy.py).
+# ==============================================================================
+# The alternative top-K fusion study: probability-level fusion of the top-K
+# members. Every mechanism fits on the members' Val prediction probabilities
+# and is evaluated on the held-out Test prediction probabilities, each with
+# the full interpretation bundle of the main pipeline plus the
+# probability-level extras, the learned parameters, the fit trajectory, and its
+# own resource profile, plus the aggregated comparison and the McNemar
+# significance tests against the best individual member. The command line
+# carries only the optional --config path: every setting lives in this file.
+Fusion:
+  # Finished model-zoo study folder feeding the fusion (for example
+  # "Results/ViT-ModelZoo_20261202_101500"). Leave null to discover the
+  # newest ViT-ModelZoo_<Timestamp> folder under the results root
+  # automatically (Project.ResultsRoot, or the parent of OutputDir).
+  ZooFolder: null
+  # Member override; empty list = resolve automatically (model-zoo TopK, then
+  # the configured order, then discovery of member folders with split
+  # predictions).
+  Members: [ ]
+  # Fusion mechanisms evaluated by the study. Available:
+  #   SoftVoting    - grid-searched weighted arithmetic mean of probabilities
+  #   HardVoting    - majority vote with summed-probability tie-breaks
+  #   GeometricMean - mean of log-probabilities (consensus sharpening)
+  #   RankBorda     - Borda count over per-member class rankings
+  #   Stacking      - multinomial logistic-regression meta-learner
+  #   SEAttention   - learned Squeeze-and-Excitation gate over the
+  #                   concatenated member probabilities
+  Mechanisms: [ "SoftVoting", "HardVoting", "GeometricMean", "RankBorda", "Stacking", "SEAttention" ]
+  # Simplex grid step of the SoftVoting weight search (0.05 = 5% weight
+  # granularity; 0.0 disables and falls back to the uniform weighting).
+  WeightGridStep: 0.05
+  # Logistic-regression stacking hyperparameters (modern solvers only).
+  Stacking:
+    Solver: "lbfgs"
+    MaxIter: 1000
+    C: 1.0
+  # SE-attention gate training hyperparameters. The gate is a bottleneck MLP
+  # with sigmoid outputs over the (members x classes) channels.
+  SEAttention:
+    HiddenReduction: 4
+    Epochs: 200
+    LearningRate: 0.01
+    WeightDecay: 0.0001
+    BatchSize: 256
+    Seed: 42
+
+
+# ==============================================================================
+# EXECUTION TIMING AND POWER CONSUMPTION MONITORING (AltPhase1 and AltPhase2).
+# ==============================================================================
+# The sampler logs CPU utilization (psutil), GPU power draw (NVML when
+# available), RAM usage, integrates energy in joules, and estimates the CO2
+# footprint. CPU power is estimated from the utilization and the configured
+# TDP; GPU power is measured through NVML whenever the driver exposes it. Every
+# individual model experiment and every fusion mechanism owns its own
+# ResourceProfile.json and ResourceLog.csv.
+ResourceMonitoring:
+  Enabled: true
+  SamplingIntervalSeconds: 1.0
+  CpuTdpWatts: 65.0
+  GpuTdpWatts: 300.0
+  Co2PerKwhKg: 0.4375
+  LogFileName: "ResourceLog.csv"
+  ProfileFileName: "ResourceProfile.json"
+
+
+# ==============================================================================
+# STATISTICAL VALIDATION (AltPhase1 and AltPhase2).
+# ==============================================================================
+StatisticalValidation:
+  # Bootstrap resample count for the accuracy intervals of the rankings and
+  # the split reports (the bootstrap seed defaults to the first Seeds entry).
+  BootstrapSamples: 10000
+  # Bootstrap coverage probability of every reported interval.
+  ConfidenceLevel: 0.95
+  # Light bootstrap count for the pairwise zoo/fusion McNemar comparisons
+  # (keeps the paired bootstrap fast across many classifier pairs).
+  PairwiseBootstrapSamples: 1000
+  # Number of confidence bins of the reliability diagrams and the ECE.
+  CalibrationBins: 15
+
+
+# ==============================================================================
+# VISUALIZATION SETTINGS (AltPhase1 and AltPhase2).
+# ==============================================================================
+# Figure resolution and format of the probability-level figures; 720 matches
+# the main pipeline's figure convention (the HMB confusion-matrix and ROC
+# helpers use the same value).
+Visualization:
+  # Figure resolution in dots per inch.
+  Dpi: 720
+  # Figure file extension ("png" or "pdf").
+  Format: "png"

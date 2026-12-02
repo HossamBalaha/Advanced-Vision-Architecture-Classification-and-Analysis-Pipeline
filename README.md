@@ -31,10 +31,37 @@
 - [Experimental Results](#experimental-results)
 - [Advanced Features & Architectures](#advanced-features--architectures)
 - [Advanced Model Evaluation & Analysis](#advanced-model-evaluation--analysis)
+- [Threshold Optimization Analysis (
+  `Phase10_ThresholdOptimizationAnalysis.py`)](#threshold-optimization-analysis-phase10_thresholdoptimizationanalysispy)
+- [Misclassification Stability Analysis (
+  `Phase11_MisclassificationStabilityAnalysis.py`)](#misclassification-stability-analysis-phase11_misclassificationstabilityanalysispy)
+- [Ablation Effect Decomposition (
+  `Phase12_AblationEffectDecomposition.py`)](#ablation-effect-decomposition-phase12_ablationeffectdecompositionpy)
+- [Uncertainty Decomposition Analysis (
+  `Phase13_UncertaintyDecompositionAnalysis.py`)](#uncertainty-decomposition-analysis-phase13_uncertaintydecompositionanalysispy)
+- [Dataset Cartography & Label-Noise Audit (
+  `Phase14_DatasetCartographyLabelNoise.py`)](#dataset-cartography--label-noise-audit-phase14_datasetcartographylabelnoisepy)
+- [Selective Prediction & Risk-Coverage Analysis (
+  `Phase15_SelectivePredictionRiskCoverage.py`)](#selective-prediction--risk-coverage-analysis-phase15_selectivepredictionriskcoveragepy)
+- [Accuracy-Efficiency Pareto Front Analysis (
+  `Phase16_AccuracyEfficiencyParetoFront.py`)](#accuracy-efficiency-pareto-front-analysis-phase16_accuracyefficiencyparetofrontpy)
+- [Model-Zoo Individual Experiments (
+  `AltPhase1_ModelZooIndividualExperiments.py`)](#model-zoo-individual-experiments-altphase1_modelzooindividualexperimentspy)
+- [Top-K Fusion Study (`AltPhase2_TopKFusionStudy.py`)](#top-k-fusion-study-altphase2_topkfusionstudy-py)
+- [Execution Timing & Power Consumption Monitoring](#execution-timing--power-consumption-monitoring)
 - [Output Structure & Interpretation](#output-structure--interpretation)
 - [Example Console Output](#example-console-output)
 - [Explainability & XAI Features](#explainability--xai-features)
 - [Appendix: Inference Example](#appendix-inference-example)
+- [Change Log](CHANGELOG.md)
+- [Architecture](ARCHITECTURE.md)
+- [Attribution](ATTRIBUTION.md)
+- [Contributing](CONTRIBUTING.md)
+- [Code of Conduct](CODE_OF_CONDUCT.md)
+- [Security](SECURITY.md)
+- [Disclaimer](DISCLAIMER.md)
+- [Citation](CITATION.cff)
+- [License](LICENSE)
 
 ---
 
@@ -52,6 +79,42 @@ metrics, result aggregation utilities, integrated Explainable AI (XAI) capabilit
 Learning via PennyLane. The pipeline also includes experimental support for Topological Wasserstein Loss to enforce
 meaningful, linearly separable class clustering in the latent space. (Note: Full integration requires custom criterion
 wrapping, as the standard HMB Training Pipeline currently falls back to standard classification loss for this feature.)
+
+The numbered analysis sequence continues after the inference-efficiency profiling with seven further analysis
+phases built on the exported artifacts of the existing experiments:
+`Phase10_ThresholdOptimizationAnalysis.py` tunes one probability scale per class on the validation split through
+a coordinate-ascent search (maximizing the configured `StatMetric`), applies the tuned thresholds to the target
+split, and reports the paired bootstrap improvement with per-class metric deltas and cross-seed aggregation;
+`Phase11_MisclassificationStabilityAnalysis.py` characterizes the failures - the per-class error rates, the top
+confused class pairs, the confidence behavior of the correct versus the misclassified samples, and the per-sample
+error stability across the seed runs (persistent errors versus fluctuating samples);
+`Phase12_AblationEffectDecomposition.py` isolates the marginal effect of every experiment-grid factor through
+matched-context pairings with bootstrapped confidence intervals and forest plots;
+`Phase13_UncertaintyDecompositionAnalysis.py` splits the predictive uncertainty of every sample into its
+aleatoric and epistemic components using the seed runs as a deep ensemble;
+`Phase14_DatasetCartographyLabelNoise.py` maps every sample onto the dataset-cartography plane (the mean
+confidence versus the cross-seed spread, partitioned into easy-to-learn, hard-to-learn, ambiguous, and borderline
+regions) and exports the confident consistent label-noise candidates for manual review;
+`Phase15_SelectivePredictionRiskCoverage.py` resolves the risk-coverage curves, the AURC and E-AURC, the minimal
+coverage reaching every target accuracy, and the per-class retention when the model abstains; and
+`Phase16_AccuracyEfficiencyParetoFront.py` continues from the Phase9 profiling by merging the cross-seed
+accuracy distribution of every model with its efficiency profile into the Pareto fronts and the efficiency-ratio
+rankings. All of these analysis phases resolve the real dataset class names from the dataset directory and use
+them in every figure and table (never the generic `Class-0`/`Class-1` naming).
+
+The repository additionally ships the model-zoo and fusion layer for architecture-selection studies as two
+alternative-approach scripts (outside the numbered analysis sequence): `AltPhase1_ModelZooIndividualExperiments.py`
+runs every configured architecture (the existing `ModelName` list of the configuration) as its own complete
+individual experiment under the identical shared protocol (no baseline roles), exports the same interpretation
+bundle as the main pipeline plus the probability-level extras, ranks the models by the probability-derived test
+metrics, and resolves the top-K selection; `AltPhase2_TopKFusionStudy.py` fuses the top-K members' prediction
+probabilities with six mechanisms (SoftVoting, HardVoting, GeometricMean, RankBorda, Stacking, and a learned
+Squeeze-and-Excitation attention gate), each with the same interpretation bundle plus its own resource
+profile, execution timing, power, energy, and CO2 profiling, aggregated significance tests, and fully
+configuration-driven settings in `config.pytorch.yaml` (the command line carries only the optional `--config`
+path; the zoo folder is resolved from `Fusion.ZooFolder` or discovered automatically). All of these scripts are
+self-contained: the engines live as functions inside the phase files (no `src/` or `utils/` directory is
+needed). See the [Change Log](CHANGELOG.md) for the latest changes.
 
 ## Author Information
 
@@ -83,30 +146,30 @@ both the core mechanics and the advanced techniques utilized in this pipeline.
 1. [PyTorch CNN Part 1](https://www.youtube.com/watch?v=g6eHItPHd7k)
 2. [PyTorch CNN Part 2](https://www.youtube.com/watch?v=_QpiHNykR9k)
 
-### Explainable AI (XAI) & Interpretability *(Crucial for Steps 3A & 3B)*
+### Explainable AI (XAI) & Interpretability *(Crucial for the XAI Scripts)*
 
 1. [ACM AI Reading Group 2/20 Session: Sanity Checks for Saliency Maps](https://www.youtube.com/watch?v=naxbilQxxPM)
 2. [Grad-CAM](https://www.youtube.com/watch?v=COjUB9Izk6E)
 3. [Integrated Gradients Explained — Theory, Axioms & Python Implementation](https://www.youtube.com/watch?v=CpiX4WurL7w)
 4. [RISE (randomized input sampling for explanation of black box models)](https://www.youtube.com/watch?v=VjchURwP1j8)
 
-### Model Calibration & Uncertainty Quantification *(Crucial for Step 5)*
+### Model Calibration & Uncertainty Quantification *(Crucial for the Calibration Analysis)*
 
 1. [PR-075: On Calibration of Modern Neural Networks (2017)](https://www.youtube.com/watch?v=odNHEkfJAc4)
 2. [Model Calibration - Estimated Calibration Error (ECE) Explained](https://www.youtube.com/watch?v=NDY2fH1FitQ)
 
-### Robustness, Perturbations, and Domain Shift *(Crucial for Step 6)*
+### Robustness, Perturbations, and Domain Shift *(Crucial for the Robustness Analysis)*
 
 1. [PR-277: Benchmarking Neural Network Robustness to Common Corruptions and Perturbations](https://www.youtube.com/watch?v=EE4BxrAbNM8)
 2. [ImageNet-D: Benchmarking Neural Network Robustness on Diffusion Synthetic Object @CVPR2024 Highlight](https://www.youtube.com/watch?v=CQm2oDfCvR8)
 
-### Representation Learning & Latent Space Analysis *(Crucial for Step 8)*
+### Representation Learning & Latent Space Analysis *(Crucial for the Embedding Analysis)*
 
 1. [How to Use t-SNE Effectively: Distill's Classic, Read and Highlighted](https://www.youtube.com/watch?v=4cDoRtr5aLo)
 2. [UMAP Dimension Reduction, Main Ideas!!!](https://www.youtube.com/watch?v=eN0wFzBA4Sc)
 3. [Cluster Analysis in Python - Silhouette, Calinski Harabasz, and Davies Bouldin for KMeans](https://www.youtube.com/watch?v=MHnoWsBJpeM)
 
-### Statistical Significance in Machine Learning *(Crucial for Step 7)*
+### Statistical Significance in Machine Learning *(Crucial for the Cross-Experiment Statistics)*
 
 1. [Statistical Significance and p-Values Explained Intuitively](https://www.youtube.com/watch?v=DAkJhY2zQ3c)
 2. [What is a Raincloud Plot? [Simply explained]](https://www.youtube.com/watch?v=ituWaiJu3nI)
@@ -124,13 +187,13 @@ both the core mechanics and the advanced techniques utilized in this pipeline.
 
 ## Environment Setup
 
-### Step 1: Install Python
+### 1. Install Python
 
 Navigate to [Python.org](https://www.python.org/downloads/) and download Python 3.9 or newer.  
 **Critical for Windows Users:** Ensure the checkbox labeled "Add Python to PATH" is selected during installation.  
 **Alternative:** Download [Anaconda](https://www.anaconda.com/download) for a pre-configured scientific environment.
 
-### Step 2: Install Required Libraries
+### 2. Install Required Libraries
 
 Open your Command Prompt (Windows) or Terminal (Mac/Linux) and execute the following commands:
 
@@ -149,6 +212,10 @@ pip install pennylane
 
 # Install the HMB Helpers Package for Explainable AI (XAI), efficiency profiling, and advanced utility functions.
 pip install "hmb-helpers[cv,pytorch]"
+
+# Install the optional resource-monitoring sensors used by the model-zoo and
+# fusion studies (CPU utilization/RAM via psutil, and GPU power draw via NVML).
+pip install psutil nvidia-ml-py
 ```
 
 *(Note: For GPU acceleration, visit the [PyTorch installation page](https://pytorch.org/get-started/locally/) to obtain
@@ -277,60 +344,298 @@ Seeds: [ 42, 43, 44, 45, 46 ]
 - `MaxGradNorm`: Maximum gradient norm for gradient clipping to prevent exploding gradients. Set to `null` to disable.
 - `ResumeFromCheckpoint`: If `true`, automatically resumes training from the latest saved checkpoint in the output
   directory.
+- `Robustness`: The optional knobs of the robustness analysis of `Phase5_RobustnessPerturbationAnalysis.py` - the
+  perturbation families (`Perturbations`), the severity levels (`SeverityLevels`), the maximum evaluated sample count
+  (`MaxSamples`), the evaluated split (`Subset`), and the figure resolution (`Dpi`). Every key defaults to the exact
+  previous behavior, so the whole section can be omitted.
+- `ThresholdAnalysis`: The optional knobs of `Phase10_ThresholdOptimizationAnalysis.py` - the tuning split
+  (`TuningSplit`), the candidate scale grid (`ScaleGrid`), the coordinate-ascent sweep count (`CoordinateAscentPasses`),
+  the bootstrap count and seed of the improvement distribution, and the figure resolution (`Dpi`). Every key defaults to
+  a sensible value, so the whole section can be omitted.
+- `ErrorStability`: The optional knobs of `Phase11_MisclassificationStabilityAnalysis.py` - the overconfidence
+  threshold (`ConfidenceThreshold`), the number of reported top confused class pairs (`TopConfusedPairs`), and the
+  figure resolution (`Dpi`). Every key defaults to a sensible value, so the whole section can be omitted.
+- `AblationEffect`: The optional knobs of `Phase12_AblationEffectDecomposition.py` - the studied experiment-grid
+  factors (`Factors`), the minimum number of shared seed runs a comparison needs for a confidence interval
+  (`MinSeedsForCI` - comparisons with fewer shared seeds keep their mean delta but are reported without a CI and are
+  never flagged significant), the bootstrap count and seed of the mean paired deltas, and the figure resolution (`Dpi`).
+  Every key defaults to a sensible value, so the whole section can be omitted.
+- `UncertaintyDecomposition`: The optional knobs of `Phase13_UncertaintyDecompositionAnalysis.py` - the number of
+  exported most-uncertain samples (`TopUncertainSamples`) and the figure resolution (`Dpi`). Every key defaults to
+  a sensible value, so the whole section can be omitted.
+- `DatasetCartography`: The optional knobs of `Phase14_DatasetCartographyLabelNoise.py` - the learnability-region
+  boundaries (`HighConfidence`, `LowConfidence`, `StdThreshold`), the label-noise candidate rules (`MinAgreement`,
+  `TopCandidates`), the correctness-profile bins (`ConfidenceBins`), and the figure resolution (`Dpi`). Every key
+  defaults to a sensible value, so the whole section can be omitted.
+- `SelectivePrediction`: The optional knobs of `Phase15_SelectivePredictionRiskCoverage.py` - the target
+  accuracies whose minimal coverage is resolved (`TargetAccuracies`) and the figure resolution (`Dpi`). Every
+  key defaults to a sensible value, so the whole section can be omitted.
+- `EfficiencyPareto`: The optional knobs of `Phase16_AccuracyEfficiencyParetoFront.py` - the efficiency dimensions
+  of the Pareto fronts (`Dimensions`), the warmup and timed forward-pass counts of the local latency re-measurement
+  that backs up the HMB micro-benchmark whenever it returns an invalid latency (`LatencyWarmupIterations`,
+  `LatencyMeasureIterations`), the GFLOPs recount switch of the attention-aware PyTorch flop counter (`RecountGFLOPs`),
+  and the figure resolution (`Dpi`). Every key defaults to a sensible value, so the whole
+  section can be omitted.
+- `ModelZoo`, `Fusion`, `Project`, `ResourceMonitoring`, `StatisticalValidation`, and `Visualization`: the
+  alternative-approach study sections consumed by `AltPhase1_ModelZooIndividualExperiments.py` and
+  `AltPhase2_TopKFusionStudy.py` (which run every setting from these sections; the command line carries only the
+  optional `--config` path). `Fusion.ZooFolder` points at a finished model-zoo study folder or stays `null` to
+  discover the newest `ViT-ModelZoo_<Timestamp>` folder automatically.
 
 ## Execution Instructions
 
-### Step 1: Run the Main Pipeline
+### 1. Run the Main Pipeline
 
 Open your terminal, navigate to the script directory, and execute:
 
 ```bash
 # Execute the main pipeline script.
-python Step1PyTorchPretrainedViTPipeline.py
+python Phase1_PyTorchPretrainedViTPipeline.py
 ```
 
 *(Ensure your configuration file is named `config.pytorch.yaml` or specify it via `--config YourConfig.yaml`)*
 
-### Step 2: Monitor Training
+### 2. Monitor Training
 
 The script will print real-time training and validation metrics, automatically save the best model, and generate
 visualizations upon completion.
 
-### Step 3: Result Aggregation (For Multi-Seed Experiments)
+### 3. Result Aggregation (For Multi-Seed Experiments)
 
 After running multiple seeds, aggregate the results to compute statistical summaries required for rigorous reporting:
 
 ```bash
 # 1. Collect metrics from all experiment folders into consolidated CSVs.
-python Step2ACollectResults.py
+python Phase2A_CollectIndividualExperimentsResults.py
 
 # 2. Aggregate multi-trial results to compute mean ± standard deviation across seeds.
-python Step2BAggregateMultiTrialResults.py
+python Phase2B_CollectMultiTrialsExperimentsResults.py
 ```
 
-### Step 4: Execute Advanced Model Analysis (Optional but Recommended)
+### 4. Execute Advanced Model Analysis (Optional but Recommended)
 
 After the main pipeline completes, you can run the dedicated analysis scripts to generate supplementary materials
 useful for advanced research and detailed reporting:
 
 ```bash
 # 1. Inference Efficiency Profiling
-python Step4InferenceEfficiencyProfiling.py
+python Phase9_InferenceEfficiencyProfiling.py
 
 # 2. Model Calibration Analysis
-python Step5ModelCalibrationAnalysis.py
+python Phase4_ModelCalibrationAnalysis.py
 
 # 3. Robustness & Perturbation Analysis
-python Step6RobustnessPerturbationAnalysis.py
+python Phase5_RobustnessPerturbationAnalysis.py
 
 # 4. Cross-Experiment Statistical Analysis (Requires multiple seed folders)
-python Step7CrossExperimentStatisticalAnalysis.py
+python Phase8_CrossExperimentStatisticalAnalysis.py
 
 # 5. Representation Learning & Latent Space Analysis
-python Step8RepresentationLearningEmbeddings.py
+python Phase6_RepresentationLearningEmbeddings.py
 
 # 6. Minority Class Precision-Recall Curves
-python Step9MinorityClassPrecisionRecallCurves.py
+python Phase7_MinorityClassPrecisionRecallCurves.py
+
+# 7. Threshold Optimization Analysis (per-class decision thresholds).
+python Phase10_ThresholdOptimizationAnalysis.py
+
+# 8. Misclassification Stability Analysis (failure and cross-seed stability).
+python Phase11_MisclassificationStabilityAnalysis.py
+
+# 9. Ablation Effect Decomposition (matched-pair factor effects with bootstrap CIs).
+python Phase12_AblationEffectDecomposition.py
+
+# 10. Uncertainty Decomposition (aleatoric vs epistemic across the seed ensemble).
+python Phase13_UncertaintyDecompositionAnalysis.py
+
+# 11. Dataset Cartography and Label-Noise Audit (learnability regions + candidates).
+python Phase14_DatasetCartographyLabelNoise.py
+
+# 12. Selective Prediction and Risk-Coverage (AURC, E-AURC, coverage targets).
+python Phase15_SelectivePredictionRiskCoverage.py
+
+# 13. Accuracy-Efficiency Pareto Front (cross-model trade-off analysis).
+python Phase16_AccuracyEfficiencyParetoFront.py
+
+# A1. Model-Zoo Individual Experiments (top-K selection for the fusion study).
+python AltPhase1_ModelZooIndividualExperiments.py
+
+# A2. Top-K Fusion Study (six probability-level fusion mechanisms).
+python AltPhase2_TopKFusionStudy.py
+```
+
+### Run the Threshold Optimization Analysis (Per-Class Decision Thresholds)
+
+`Phase10_ThresholdOptimizationAnalysis.py` is a post-hoc decision-threshold analysis of the exported detailed
+prediction tables of the reference experiment (resolved through `RawResults.csv` and the `StatMetric` key exactly
+like the other analysis phases). One probability scale per class is tuned on the tuning split
+(`ThresholdAnalysis.TuningSplit`,
+the validation split by default) through a coordinate-ascent search over the candidate grid
+(`ThresholdAnalysis.ScaleGrid`), maximizing the configured metric, and the tuned scales are then applied to the
+target split (`TargetSplit`) and compared against the plain argmax baseline. Every seed run reports the
+baseline-versus-tuned objective on both splits, the paired bootstrap distribution of the test improvement with
+its confidence interval, and the per-class precision/recall/F1 deltas; the phase closes with the aggregated
+cross-seed summary, the per-class scale profiles, and the statistical plots of the improvement distributions.
+Values below 1.0 suppress a class and values above 1.0 boost it - typically lifting the recall of minority classes
+at a small precision cost, exactly the operating-point question left open by the Phase7 precision-recall curves.
+
+```bash
+python Phase10_ThresholdOptimizationAnalysis.py
+```
+
+### Run the Misclassification Stability Analysis (Failure Structure Across Seeds)
+
+`Phase11_MisclassificationStabilityAnalysis.py` answers where the model errs (per-class error rates with the
+cross-seed mean and standard deviation, the mean confusion matrix, and the top confused class pairs), how confident
+it is when it errs (the confidence distributions of the correct versus the misclassified samples, the
+overconfident-error rate above `ErrorStability.ConfidenceThreshold`, and the confidence separation AUC), and how
+stable the failures are across the seed runs (the per-sample error counts over the aligned test sets, the persistent
+errors, the fluctuating samples, and the stable-correct majority, plus the error-stability curve). The stability
+section is computed whenever the seed runs share the identical aligned test set (the folder-based dataset layout);
+otherwise the per-seed analyses remain valid and the stability section is skipped with a message.
+
+```bash
+python Phase11_MisclassificationStabilityAnalysis.py
+```
+
+### Run the Ablation Effect Decomposition (Matched-Pair Factor Effects)
+
+`Phase12_AblationEffectDecomposition.py` isolates the marginal effect of every experiment-grid factor exactly as a
+top-tier ablation study requires. The records of `RawResults.csv` are grouped into matched contexts in which every
+factor except the studied one is identical (`AblationEffect.Factors` defaults to the `ModelName`, `OptimizerName`,
+`BatchSize`, and `LossFunction` columns Phase2B builds from the experiment names), the seed runs of two factor values
+inside the same context are paired by their run names, and the per-seed deltas of the configured `StatMetric` are
+bootstrapped into the confidence interval of the mean marginal effect. Comparisons sharing at least
+`AblationEffect.MinSeedsForCI` seed runs are flagged significant when their interval excludes zero; comparisons
+sharing fewer seed runs (for example a grid cell executed with a single seed) keep their mean delta but are reported
+without a confidence interval and are never flagged significant - the `AblationComparisons.csv` table discloses the
+estimability in its `CIEstimable` column. One forest plot per factor renders the effect sizes (the non-estimable
+comparisons in gray), and the pooled means of every factor value close the phase. This is the table a reviewer asks
+for first.
+
+```bash
+python Phase12_AblationEffectDecomposition.py
+```
+
+### Run the Uncertainty Decomposition Analysis (Aleatoric vs Epistemic)
+
+`Phase13_UncertaintyDecompositionAnalysis.py` treats the seed runs of the reference experiment as a deep ensemble
+over the identical aligned test set and splits the total predictive uncertainty of every sample into its aleatoric
+component (the mean entropy of the seed distributions - the irreducible data noise) and its epistemic component (the
+mutual information between the members and the label - the reducible model uncertainty). The phase exports the
+per-sample decomposition, the per-class profiles with the real class names, the separation AUC of the epistemic
+component against the ensemble errors, the most epistemically uncertain samples, and the uncertainty landscape
+figures (the aleatoric-versus-epistemic scatter, the per-class bars, and the pooled histograms).
+
+```bash
+python Phase13_UncertaintyDecompositionAnalysis.py
+```
+
+### Run the Dataset Cartography & Label-Noise Audit (Dataset Quality)
+
+`Phase14_DatasetCartographyLabelNoise.py` maps every sample of the reference experiment onto the dataset
+cartography plane: the X axis is the mean confidence across the seed runs, the Y axis is the confidence spread, and
+the plane is partitioned into the learnability regions by the configured boundaries
+(`DatasetCartography.HighConfidence`, `LowConfidence`, and `StdThreshold`): easy-to-learn, hard-to-learn,
+ambiguous, and borderline. The label-noise audit additionally exports the samples the ensemble consistently
+(`MinAgreement`) and confidently (`HighConfidence`) predicts as another class than the annotated label - the
+`LabelNoiseCandidates.csv` table of suspected label errors for manual review. The phase closes with the
+cartography plane, the per-class region distribution, and the correctness-versus-confidence profile.
+
+```bash
+python Phase14_DatasetCartographyLabelNoise.py
+```
+
+### Run the Selective Prediction & Risk-Coverage Analysis (Abstention Trade-off)
+
+`Phase15_SelectivePredictionRiskCoverage.py` ranks every sample of every seed run by the model confidence and
+sweeps the coverage of the most-confident predictions: the risk-coverage curves with the cross-seed mean, the AURC
+and E-AURC of every seed run (the excess area against the optimal ordering), the minimal coverage reaching every
+configured target accuracy (`SelectivePrediction.TargetAccuracies`), and the per-class retention at the strictest
+target - which classes stay covered and which are abandoned when the model abstains. The phase answers the
+safety-critical question every medical-imaging reviewer asks: how much accuracy improves with abstention.
+
+```bash
+python Phase15_SelectivePredictionRiskCoverage.py
+```
+
+### Run the Accuracy-Efficiency Pareto Front Analysis (Cross-Model Trade-off)
+
+`Phase16_AccuracyEfficiencyParetoFront.py` continues from the Phase9 inference-efficiency profiling: every model of
+the grid is resolved from `RawResults.csv` and profiled with the same HMB efficiency protocol, every returned
+latency is validated (an invalid zero or non-finite HMB micro-benchmark result - observed on `SwinTransformerV2` -
+is re-measured locally with a synchronized warmup-plus-timed forward harness and stamped with its source in the
+`LatencySource` column), and the inference cost is recounted with the attention-aware PyTorch flop counter
+(`EfficiencyPareto.RecountGFLOPs`, multiply-accumulate convention - restoring the literature-comparable GFLOPs of
+the transformer architectures the layer-level profiler undercounts; the raw HMB value stays in `HmbTotalGFLOPs`).
+The validated measurements are merged with the cross-seed accuracy distribution of every model (the mean and
+standard deviation of the `StatMetric` across the seed runs). The merged table powers the Pareto fronts of the
+accuracy against every configured efficiency dimension (`EfficiencyPareto.Dimensions`: the latency, GFLOPs,
+parameters, and peak memory by default), the efficiency-ratio rankings (the accuracy per ms, per GFLOP, per million
+parameters, and per memory MB), and the trade-off figures with the Pareto members highlighted and the cross-seed
+accuracy error bars.
+
+```bash
+python Phase16_AccuracyEfficiencyParetoFront.py
+```
+
+### Run the Model-Zoo Individual Experiments (Alternative Top-K Selection)
+
+`AltPhase1_ModelZooIndividualExperiments.py` (an alternative approach standing outside the numbered analysis
+sequence) runs every architecture of the existing `ModelName` list (or the optional `ModelZoo.Models` override) as
+its **own complete individual experiment** through the same main pipeline (`Phase1_PyTorchPretrainedViTPipeline.py`)
+and the identical shared training protocol (same data split, same optimizer, same loss function, same seed, same
+hyperparameters - all inherited from the existing configuration keys). No model plays the baseline of another
+model; the zoo treats every architecture as an equal independent candidate. Each model then owns its full
+artifact bundle: checkpoint, training curves, the complete per-split interpretation set of the main pipeline plus
+the probability-level extras, its own `ExecutionLog.log`, and its own resource profile. Finally, the zoo layer
+ranks the models by the configured probability-derived metric (`ModelZoo.SelectionMetric`: `TestMacroF1`,
+`TestAccuracy`, or `TestRocAuc`), resolves the top-K members (`ModelZoo.TopK`), and runs the pairwise McNemar
+significance tests between all models. Every setting comes from `config.pytorch.yaml` (the command line carries
+only the optional `--config` path).
+
+```bash
+# Full zoo study over the existing ModelName list with the shared seed.
+python AltPhase1_ModelZooIndividualExperiments.py
+
+# Optional shared-protocol overrides live in the ModelZoo section of config.pytorch.yaml
+# (Models, Seed, SelectionMetric, TopK, OptimizerName, LossFunction, NumEpochs, BatchSize,
+#  ImageSize, LearningRate, Patience, Scheduler, Device);
+# every null/empty key inherits the existing top-level configuration above.
+```
+
+### Run the Top-K Fusion Study (Prediction-Probability Fusion)
+
+`AltPhase2_TopKFusionStudy.py` (an alternative approach standing outside the numbered analysis sequence) fuses the
+top-K members' prediction probabilities at the **probability level** with six mechanisms, each fit on the members'
+validation probabilities and evaluated on the held-out test probabilities. The zoo folder comes from the
+`Fusion.ZooFolder` key of `config.pytorch.yaml`, or - when left null - is discovered automatically as the newest
+`ViT-ModelZoo_<Timestamp>` study folder under the results root, so the study runs without any command-line
+argument beyond the optional `--config` path.
+
+| Mechanism       | Description                                                                                                                                                   |
+|-----------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `SoftVoting`    | Weighted arithmetic mean; simplex weights grid-searched on validation Macro-F1 (`Fusion.WeightGridStep`).                                                     |
+| `HardVoting`    | Majority vote over member predictions with summed-probability tie-breaks.                                                                                     |
+| `GeometricMean` | Mean of log-probabilities (consensus sharpening, calibration-robust).                                                                                         |
+| `RankBorda`     | Borda count over per-member class rankings (ordinal only).                                                                                                    |
+| `Stacking`      | Multinomial logistic-regression meta-learner over concatenated probabilities.                                                                                 |
+| `SEAttention`   | Learned **Squeeze-and-Excitation attention** gate: a bottleneck MLP with sigmoid outputs re-scales every member-class probability channel before aggregation. |
+
+Every mechanism gets its own bundle under the fusion study folder (fit curve, learned parameters, weight and gate
+figures, `FusionState.p`, resource profile, per-split evaluation artifact sets, and per-sample predictions with both
+the member and the fused probability columns), plus the aggregated comparison, the ranking, the member agreement
+matrix, and the McNemar significance tests against the best individual member. The report explicitly records whether
+the best mechanism beats the best individual member (`BestMechanismBeatsBestMember` in `FusionReport.json`) for the
+contribution claim.
+
+```bash
+# Fuse the zoo's automatic top-K selection; the zoo folder is resolved from
+# Fusion.ZooFolder (null = the newest ViT-ModelZoo_<Timestamp> study folder).
+python AltPhase2_TopKFusionStudy.py
+
+# Member and mechanism overrides live in the Fusion section of config.pytorch.yaml
+# (ZooFolder, Members, Mechanisms, and the per-mechanism hyperparameters).
 ```
 
 ## Experimental Results
@@ -430,8 +735,8 @@ The following table illustrates the classification distribution across the 6 cat
 - `NeuromorphicLiquidStateViTModel`: Neuromorphic Liquid State Machine combining reservoir computing with spiking
   dynamics for extreme one-shot adaptation and temporal-spatial continuity.
 
-**Pretrained Weight Transfer for Custom Models:** All custom from-scratch architectures
-(VisionKAN, NeuralODE, Spiking, Hypernetwork, LiquidSSM, TestTimeEvolving,
+**Pretrained Weight Transfer for Custom Models:** All custom from-scratch architectures (VisionKAN, NeuralODE, Spiking,
+Hypernetwork, LiquidSSM, TestTimeEvolving,
 TensorNetworkEntangled, DiffusionPriorEnergy, FractalResonance, TopologicalQuantum,
 HolographicInterference, NeuromorphicLiquidState) support partial ImageNet pretrained
 weight transfer. When enabled, the patch embedding, class token, positional encoding,
@@ -464,7 +769,7 @@ The pipeline automatically calculates and exports:
 The pipeline includes dedicated scripts for comprehensive model evaluation beyond standard accuracy. These steps ensure
 statistical rigor, robustness, and deep interpretability for research and production environments.
 
-### 1. Inference Efficiency Profiling (`Step4InferenceEfficiencyProfiling.py`)
+### 1. Inference Efficiency Profiling (`Phase9_InferenceEfficiencyProfiling.py`)
 
 - **Purpose:** Quantifies the computational cost of models to establish Pareto-optimal trade-offs between accuracy and
   efficiency, a mandatory metric for deployment feasibility.
@@ -475,7 +780,7 @@ statistical rigor, robustness, and deep interpretability for research and produc
   `HMB.PlotsHelper.EfficiencyPlotter` to generate high-quality efficiency visualizations and detailed CamelCase
   JSON profiles (e.g., `ModelNameDetailedProfile.json`).
 
-### 2. Model Calibration Analysis (`Step5ModelCalibrationAnalysis.py`)
+### 2. Model Calibration Analysis (`Phase4_ModelCalibrationAnalysis.py`)
 
 - **Purpose:** Evaluates whether the model's confidence aligns with its actual accuracy, a critical requirement for safe
   clinical deployment.
@@ -484,18 +789,21 @@ statistical rigor, robustness, and deep interpretability for research and produc
 - **Usage:** Automatically evaluates the test set using `HMB.PerformanceMetrics.ComputeECEPlotReliability` to detect
   overconfidence or underconfidence in predictions by binning probabilities and visualizing the calibration curve.
 
-### 3. Robustness & Perturbation Analysis (`Step6RobustnessPerturbationAnalysis.py`)
+### 3. Robustness & Perturbation Analysis (`Phase5_RobustnessPerturbationAnalysis.py`)
 
 - **Purpose:** Quantifies model resilience against real-world imaging degradations to ensure safe and reliable clinical
   deployment.
 - **Output:** Mean Corruption Error (mCE) metrics, high-resolution accuracy heatmaps across severity levels, and
-  Expected Calibration Error (ECE) heatmaps under perturbation (saved as both `.png` and `.pdf` for detailed reporting).
+  Expected Calibration Error (ECE) heatmaps under perturbation (saved as both `.png` and `.pdf` for detailed reporting),
+  plus a `RobustnessRunConfig.json` provenance echo and the returned results dictionary (`RobustnessResults.json`).
 - **Usage:** Executes controlled corruptions (Gaussian noise, brightness shifts, JPEG compression, speckle noise, and
-  contrast variations) across 5 severity levels on a test subset. It utilizes a robust prediction callable that
+  contrast variations) across the configured severity levels on the test subset. The evaluation grid is fully
+  configuration-driven through the optional `Robustness` section of `config.pytorch.yaml` (`Perturbations`,
+  `SeverityLevels`, `MaxSamples`, `Subset`, and `Dpi`), and it utilizes a robust prediction callable that
   seamlessly handles diverse input formats (Tensor, NumPy, PIL) via
   `HMB.PyTorchHelper.EvaluateModelOnPerturbations`.
 
-### 4. Cross-Experiment Statistical Analysis (`Step7CrossExperimentStatisticalAnalysis.py`)
+### 4. Cross-Experiment Statistical Analysis (`Phase8_CrossExperimentStatisticalAnalysis.py`)
 
 - **Purpose:** Provides mathematical proof that performance differences across multiple random seeds are statistically
   significant, rather than due to random chance.
@@ -506,7 +814,7 @@ statistical rigor, robustness, and deep interpretability for research and produc
 - **Usage:** Aggregates a specified metric (e.g., `WeightedAccuracy`) from `TestEvaluationMetrics.json` files across all
   seed directories to validate reproducibility and statistical significance.
 
-### 5. Representation Learning & Latent Space Analysis (`Step8RepresentationLearningEmbeddings.py`)
+### 5. Representation Learning & Latent Space Analysis (`Phase6_RepresentationLearningEmbeddings.py`)
 
 - **Purpose:** Proves that the model learns meaningful, linearly separable class clusters in the latent space, providing
   deep insights into feature representation and model decision boundaries.
@@ -518,7 +826,7 @@ statistical rigor, robustness, and deep interpretability for research and produc
   averaging)   and utilizes `HMB.ExplainabilityHelper.TSNEFeaturesExplainability` and `UMAPFeaturesExplainability` to
   generate the advanced visualizations and statistical metrics.
 
-### 6. Minority Class Precision-Recall Curves (`Step9MinorityClassPrecisionRecallCurves.py`)
+### 6. Minority Class Precision-Recall Curves (`Phase7_MinorityClassPrecisionRecallCurves.py`)
 
 - **Purpose:** Addresses class imbalance by evaluating the Area Under the Precision-Recall Curve (AUPRC) for
   underrepresented classes, which ROC-AUC can be overly optimistic about.
@@ -527,6 +835,134 @@ statistical rigor, robustness, and deep interpretability for research and produc
   `HMB.PerformanceMetrics.CalculatePerformanceMetrics`.
 - **Usage:** Parses the `DetailedPredictions.csv` to compute and visualize per-class AUPRC, ensuring the model does not
   achieve high accuracy by simply ignoring rare classes.
+
+### 7. Threshold Optimization Analysis (`Phase10_ThresholdOptimizationAnalysis.py`)
+
+- **Purpose:** Turns the exported prediction probabilities into an actionable per-class operating point: one
+  probability scale per class is tuned on the validation split (coordinate ascent over the
+  `ThresholdAnalysis.ScaleGrid` grid, maximizing the configured `StatMetric`) and evaluated on the target split,
+  typically lifting the recall of minority classes left behind by the argmax rule.
+- **Output:** `ThresholdComparison.csv` (per-seed baseline versus tuned objective with the paired bootstrap
+  improvement and its confidence interval), `ClasswiseMetrics.csv` (per-class precision/recall/F1 deltas),
+  `ThresholdScales.csv`, `ThresholdAnalysisSummary.json`, the class-scale heatmap, the metric comparison bars,
+  and the statistical plots of the improvement distributions (`HMB.StatisticalAnalysisHelper.PlotMetrics`).
+- **Usage:** Loads the exported `ValDetailedPredictions.csv` and `TestDetailedPredictions.csv` tables of every seed
+  run of the reference experiment; every knob comes from the optional `ThresholdAnalysis` section of
+  `config.pytorch.yaml`.
+
+### 8. Misclassification Stability Analysis (`Phase11_MisclassificationStabilityAnalysis.py`)
+
+- **Purpose:** Characterizes the failure structure of the trained model - where it errs, how confident it is when
+  it errs, and how stable the failures are across the seed runs - turning the exported detailed predictions into
+  an auditable error report (persistent errors are prime XAI candidates for a follow-up `Phase3B` run).
+- **Output:** `PerClassErrorRates.csv`, `ConfidenceAnalysis.csv` (mean confidence of correct versus errors, the
+  overconfident-error rate, and the confidence separation AUC), `TopConfusedPairs.csv`, `SampleStability.csv`
+  (per-sample error counts, the dominant predicted class, and the status), `ErrorStabilitySummary.json`, the
+  per-class error-rate bars, the confidence distributions, the mean confusion heatmap, and the error-stability
+  curve.
+- **Usage:** Loads the exported `TestDetailedPredictions.csv` tables of every seed run of the reference experiment
+  and aligns them by the exported sample indexes; every knob comes from the optional `ErrorStability` section of
+  `config.pytorch.yaml`.
+
+## Model-Zoo Individual Experiments (`AltPhase1_ModelZooIndividualExperiments.py`)
+
+The model-zoo layer (an alternative approach standing outside the numbered analysis sequence of Phase1 to Phase11)
+answers the question "which architecture family is the best on my dataset?" with a fair,
+leakage-free protocol: every configured architecture runs as its own complete individual experiment under the
+identical shared training protocol, so the ranking reflects architecture quality rather than protocol differences.
+The study **reuses the existing configuration** as its source of truth: the architecture list is the `ModelName`
+key (StandardViT, T2TViT, HierarchicalViT, CLIPViT, SwinTransformer, SwinTransformerV2, DeiT, ConvNeXt, ConvNeXtV2,
+MaxViT, BEiT, FastViT, EVA02, EVA02Large, ConvNeXtLargeCLIP, SwinTransformerLarge384, EfficientNetV2Large,
+QuantumResNet, VisionKANModel, NeuralODEViTModel, SpikingViTModel, HypernetworkViTModel, LiquidSSMViTModel,
+TestTimeEvolvingViTModel, TensorNetworkEntangledViTModel, DiffusionPriorEnergyViTModel, FractalResonanceViTModel,
+TopologicalQuantumViTModel, HolographicInterferenceViTModel, and NeuromorphicLiquidStateViTModel), the shared seed
+is the first `Seeds` entry, and the protocol is the existing training configuration unless a `ModelZoo` override is
+set. Every model exports the **same interpretation bundle as the main pipeline** (the HMB confusion matrix, the HMB
+ROC curves, the classification report, the CamelCase metrics JSON, and the detailed per-sample predictions) plus the
+probability-level extras (per-class probabilities, the fusion input contract, reliability diagrams,
+precision-recall curves, score distributions, misclassified samples, and the bootstrap ranking metrics).
+
+The study folder follows the layout below; the fusion input contract is the per-sample `Predictions.csv`
+(`Filename`, `True`, `Pred`, `Prob0..ProbK-1`) exported for the validation and test splits of every model.
+
+```text
+Results/ViT-ModelZoo_<Timestamp>/
+ ├── StandardViT/                     (one complete individual experiment per model)
+ │   ├── FinalModel.pt                (trained checkpoint from the main pipeline)
+ │   ├── TrainingHistory.pdf/.csv     (training curves and the raw history)
+ │   ├── ClassHistograms.png          (class distribution across splits)
+ │   ├── ConfigUsed.yaml              (exact per-model configuration echo)
+ │   ├── ZooRunReport.json            (probability-derived metrics + resource profile)
+ │   ├── ResourceProfile.json         (timing, power, energy, CO2, phase timings)
+ │   ├── ResourceLog.csv              (raw resource samples)
+ │   ├── ExecutionLog.log             (the model's own execution log)
+ │   ├── Val/  Test/                  (the SAME interpretation bundle as the main
+ │   │     pipeline's evaluation step, plus the probability extras:
+ │   │     ValCM/TestCM.png/.csv, Test_ROC.png, TestClassificationReport.txt,
+ │   │     TestEvaluationMetrics.json, TestDetailedPredictions.csv,
+ │   │     TestConfusionMatrixNormalized.png, TestPerClassMetrics.png/.csv,
+ │   │     TestReliabilityDiagram.png, TestPrecisionRecallCurves.png,
+ │   │     TestScoreDistributions.png, TestMisclassifiedSamples.csv,
+ │   │     TestMetrics.json, Predictions.csv, Probabilities.npy,
+ │   │     ConfusionMatrix.npy, EvaluationState.p)
+ │   └── Train/                       (the main pipeline's own training artifacts)
+ ├── ... (one folder per configured model)
+ ├── Aggregated/
+ │   ├── ModelZooRanking.csv          (ranked metrics + parameters + time + energy + bootstrap CIs)
+ │   ├── ModelZooRanking.png          (ranking chart with the top-K highlight)
+ │   ├── TopModels.json               (the resolved top-K selection for the fusion study)
+ │   ├── ModelZooComparisons.json     (pairwise McNemar tests between all models)
+ │   ├── ModelZooReport.json          (the complete study report)
+ │   ├── ModelZooStatistics.json      (the statistical export)
+ │   ├── ModelComparisonMatrix.png    (grouped per-metric comparison)
+ │   └── ResourceProfileComparison.png (time-and-energy comparison across models)
+ ├── execution.log                    (study-level persistent log)
+ └── metadata.json                    (environment and study metadata)
+```
+
+## Top-K Fusion Study (`AltPhase2_TopKFusionStudy.py`)
+
+The fusion layer (an alternative approach standing outside the numbered analysis sequence) consumes the top-K
+members resolved by the model-zoo ranking (or an explicit `Fusion.Members` override) and fuses their per-sample
+prediction probabilities with the six mechanisms listed above. The source zoo folder is resolved from
+`Fusion.ZooFolder`, or discovered automatically as the newest `ViT-ModelZoo_<Timestamp>` study folder when the
+key is left null. The study never re-trains any
+backbone: it reads the persisted per-sample probabilities, so it runs in seconds on a CPU-only host. Member
+alignment is verified by filename and label columns before any mechanism is fit, so the fusion is provably applied
+to the same samples in the same order for every member.
+
+```text
+Results/ViT-ModelZoo-Fusion_<Timestamp>/
+ ├── Train/<Mechanism>/               (fit curve, FusionState.p, learned parameters,
+ │                                     weight and SE-gate figures, resource profile)
+ ├── Val/<Mechanism>/                   (the same unified interpretation bundle as the
+ │                                     main pipeline + the member probability table)
+ ├── Test/<Mechanism>/                 (the same unified interpretation bundle as the
+ │                                     main pipeline; TestMemberProbabilities.csv
+ │                                     carries both the member and the fused
+ │                                     probability columns)
+ ├── Aggregated/
+ │   ├── FusionComparison.csv          (members versus mechanisms comparison table)
+ │   ├── FusionComparison.png          (comparison figure)
+ │   ├── FusionReport.json             (complete report incl. BestMechanismBeatsBestMember)
+ │   ├── FusionStatisticalTests.json   (McNemar + paired bootstrap vs. the best member)
+ │   ├── MemberAgreementMatrix.png    (pairwise member prediction agreement)
+ │   └── ResourceProfileComparison.png (time-and-energy comparison across mechanisms)
+ ├── execution.log
+ └── metadata.json
+```
+
+## Execution Timing & Power Consumption Monitoring
+
+Every individual model experiment (`AltPhase1_ModelZooIndividualExperiments.py`) and every fusion mechanism
+(`AltPhase2_TopKFusionStudy.py`) is wrapped by a background resource
+monitor: it samples CPU utilization and RAM usage through `psutil`, reads the GPU power draw through NVML
+(`nvidia-ml-py`, falling back to a torch-utilization estimate against the configured GPU TDP when NVML is
+unavailable), integrates the power readings into energy in joules, and estimates the carbon-dioxide footprint from
+the configured carbon intensity. The integrated profile lands in `ResourceProfile.json` with per-phase timings
+(`Training`, `ProbabilityExport`, `Evaluation`, `Fit`), and the raw samples land in `ResourceLog.csv`. Configure
+everything under `ResourceMonitoring` in `config.pytorch.yaml` (sampling interval, CPU/GPU TDP, carbon intensity,
+file names) and disable globally with `ResourceMonitoring.Enabled: false`.
 
 ## Output Structure & Interpretation
 
@@ -563,6 +999,22 @@ Results/
  │   │   ├── EfficiencyProfiling/        
  │   │   │   ├── EVA02DetailedProfile.json
  │   │   │   └── EfficiencyDashboard.png
+ │   │   ├── ThresholdAnalysis/         # Phase10: aggregated across all seeds
+ │   │   │   ├── ThresholdComparison.csv
+ │   │   │   ├── ClasswiseMetrics.csv
+ │   │   │   ├── ThresholdScales.csv
+ │   │   │   ├── ThresholdAnalysisSummary.json
+ │   │   │   ├── ClassScaleHeatmap.png
+ │   │   │   └── MetricComparisonBars.png
+ │   │   ├── ErrorStabilityAnalysis/     # Phase11: aggregated across all seeds
+ │   │   │   ├── PerClassErrorRates.csv
+ │   │   │   ├── ConfidenceAnalysis.csv
+ │   │   │   ├── TopConfusedPairs.csv
+ │   │   │   ├── SampleStability.csv
+ │   │   │   ├── ErrorStabilitySummary.json
+ │   │   │   ├── MeanConfusionHeatmap.png
+ │   │   │   ├── ConfidenceDistributions.png
+ │   │   │   └── ErrorStabilityCurve.png
  │   │   ├── BestModel.pt                # The best model weights
  │   │   ├── ClassHistograms.png         # Class distribution across splits
  │   │   ├── ConfigUsed.yaml             # Exact configuration used
@@ -586,6 +1038,21 @@ Results/
 - `TrainingHistory.png`: Visual plots of training and validation loss/accuracy over epochs.
 - `AggregatedResultsSummary.csv`: Consolidated mean ± standard deviation metrics across all random seeds for detailed
   reporting and statistical analysis.
+- `Predictions.csv`: Per-sample prediction-probability table (Filename, True, Pred, Prob0..ProbK-1) exported with the
+  unified interpretation bundle for every zoo model and every fusion mechanism; it is also the fusion input
+  contract.
+- `ResourceProfile.json` / `ResourceLog.csv`: Execution timing, power, energy, CO2 estimate, and per-phase timings
+  of every individual model experiment and every fusion mechanism.
+- `ModelZooRanking.csv` / `TopModels.json`: The probability-derived ranking of all architectures and the resolved
+  top-K selection feeding the fusion study.
+- `ThresholdComparison.csv` / `ThresholdAnalysisSummary.json`: The per-seed and aggregated baseline-versus-tuned
+  threshold comparison of the Phase10 analysis, including the paired bootstrap improvement and the mean per-class
+  scales.
+- `SampleStability.csv` / `ErrorStabilitySummary.json`: The per-sample cross-seed stability table and the
+  aggregated failure statistics of the Phase11 analysis (persistent errors, fluctuating samples, top confused
+  pairs, and the confidence behavior).
+- `FusionReport.json` / `FusionStatisticalTests.json`: The complete fusion comparison, the McNemar significance
+  tests against the best member, and the explicit `BestMechanismBeatsBestMember` contribution flag.
 
 ## Example Console Output
 
@@ -642,7 +1109,7 @@ The integrated `CAMExplainerPyTorch` helper supports a comprehensive suite of at
 To facilitate model interpretability, the repository includes two dedicated standalone scripts for generating
 Explainable AI visualizations.
 
-#### 1. `Step3APyTorchPretrainedViTXAI.py` (Batch Processing by Method)
+#### 1. `Phase3A_PyTorchPretrainedViTXAI.py` (Batch Processing by Method)
 
 **Description:**  
 This script automates the generation of Class Activation Mapping (CAM) visualizations for a trained model across a
@@ -657,7 +1124,8 @@ visualizations separated by method.
 **How to Use:**
 
 1. Ensure you have a trained model checkpoint and a properly organized dataset.
-2. Open `Step3APyTorchPretrainedViTXAI.py` and update the following variables in the `if __name__ == "__main__":` block:
+2. Open `Phase3A_PyTorchPretrainedViTXAI.py` and update the following variables in the `if __name__ == "__main__":`
+   block:
     - `datasetPath`: The absolute path to your dataset directory.
     - `modelCheckpointPath`: The absolute path to your trained `.pt` model weights.
     - `outputDir`: The desired directory for saving the XAI visualizations.
@@ -666,12 +1134,12 @@ visualizations separated by method.
       `{0: "Healthy", 1: "Tumor"}`).
 3. Execute the script from your terminal:
    ```bash
-   python Step3APyTorchPretrainedViTXAI.py
+   python Phase3A_PyTorchPretrainedViTXAI.py
    ```
 4. The script will automatically load the model, sample up to 25 images per class from the specified split, and generate
    comprehensive CAM overlays for all supported methods.
 
-#### 2. `Step3BAdvancedXAIOnDataset.py` (Side-by-Side Visual Comparison)
+#### 2. `Phase3B_AdvancedXAIOnDataset.py` (Side-by-Side Visual Comparison)
 
 **Description:**  
 This script generates a **single, combined side-by-side figure** for each image, displaying the original image alongside
@@ -685,14 +1153,14 @@ method-to-method comparison is required.
 **How to Use:**
 
 1. Ensure you have a trained model checkpoint and a properly organized dataset.
-2. Open `Step3BAdvancedXAIOnDataset.py` and update the following variables in the `if __name__ == "__main__":` block:
+2. Open `Phase3B_AdvancedXAIOnDataset.py` and update the following variables in the `if __name__ == "__main__":` block:
     - `datasetPath`, `modelCheckpointPath`, `outputDir`, `modelName`, `numClasses`, and `effectiveImageSize`.
     - `classNamesMapping`: A dictionary mapping integer class indices to their respective CamelCase string names.
     - `methods`: A list of specific XAI methods you want to include in the side-by-side comparison (e.g.,
       `["integratedgradients", "smoothgrad", "vitgradcam"]`).
 3. Execute the script from your terminal:
    ```bash
-   python Step3BAdvancedXAIOnDataset.py
+   python Phase3B_AdvancedXAIOnDataset.py
    ```
 4. The script will automatically load the model, sample images per class, and save high-resolution `.png` and `.pdf`
    figures containing the original image and all selected XAI overlays side-by-side.
@@ -713,14 +1181,14 @@ from torchvision import transforms
 from PIL import Image
 
 # Import the standard vision transformer model from the pipeline module.
-from Step1PyTorchPretrainedViTPipeline import StandardViT
+from Phase1_PyTorchPretrainedViTPipeline import StandardViT
 
 
 # Define the inference function for making predictions on a single image.
 def RunInference(
-  modelPath: str,
-  imagePath: str,
-  numClasses: int,
+    modelPath: str,
+    imagePath: str,
+    numClasses: int,
 ) -> None:
   # Load the saved model weights from the specified file path.
   modelStateDict = torch.load(modelPath, map_location="cpu")
@@ -773,16 +1241,11 @@ def RunInference(
 
 ## License
 
-This project is distributed under a custom **Academic and Non-Commercial License**.
-
-The software is provided free of charge for academic, research, and non-commercial purposes. Any commercial use,
-exploitation, or distribution of the Software is strictly prohibited without prior written permission from the copyright
-holder.
-
-For the full legal terms and conditions, please refer to the [`LICENSE`](LICENSE) file located in the root of this
-repository.
-
-For commercial licensing inquiries, please contact the author.
+This project follows an **Academic and Non-Commercial** licensing policy: the software is provided free of charge
+for academic, research, and non-commercial purposes, and any commercial use, exploitation, or distribution requires
+prior written permission from the copyright holder. The dedicated [LICENSE](LICENSE) file states the full terms, the
+[CITATION.cff](CITATION.cff) file provides the machine-readable citation metadata, and the usage caveats are
+summarized in the [DISCLAIMER](DISCLAIMER.md). For commercial licensing inquiries, please contact the author.
 
 ---
 
@@ -793,4 +1256,4 @@ contact information available on my CV at the following
 link: [https://hossambalaha.github.io/](https://hossambalaha.github.io/)
 
 ---
-*Last Updated: September 2026*
+*Last Updated: December 2026*

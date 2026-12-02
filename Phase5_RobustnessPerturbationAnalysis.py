@@ -1,11 +1,17 @@
-import os, torch, numpy
-from PIL import Image
+import argparse
 from pathlib import Path
-from torchvision import transforms
-from HMB.Initializations import UpdateMatplotlibSettings
+
+import numpy
+import pandas as pd
+import torch
+from HMB.Initializations import IgnoreWarnings, UpdateMatplotlibSettings
 from HMB.PyTorchClassificationModelsZoo import BuildViTModel
 from HMB.PyTorchHelper import LoadModel, EvaluateModelOnPerturbations
-from Step1PyTorchPretrainedViTPipeline import PyTorchFolderBasedDataPipeline
+from HMB.Utils import fprint, ReadProjectConfig
+from PIL import Image
+from torchvision import transforms
+
+from Phase1_PyTorchPretrainedViTPipeline import PyTorchFolderBasedDataPipeline
 
 
 # Define the function to create a prediction callable for the HMB evaluator.
@@ -116,26 +122,84 @@ def RunRobustnessAnalysis(model, datasetDirectory, outputDirectory, imageSize, c
 
 
 if (__name__ == "__main__"):
-  # Update the matplotlib settings for consistent plotting.
+  fprint("Starting the robustness and perturbation analysis script.")
+  IgnoreWarnings()
   UpdateMatplotlibSettings()
 
-  # Define the dataset directory.
-  datasetDirectory = "./data"
-  # Define the model checkpoint path.
-  modelCheckpointPath = "./Experiments/BestModel.pt"
-  # Define the output directory.
-  outputDirectory = "./Experiments/Robustness"
+  # Initialize the argument parser for command-line interface.
+  parser = argparse.ArgumentParser(description="ViT Pipeline Robustness and Perturbation Analysis")
+  # Add the command-line argument for the configuration file.
+  parser.add_argument(
+    "--config",
+    type=str,
+    default="config.pytorch.yaml",
+    help="Path to the YAML or JSON configuration file"
+  )
+  # Parse the command-line arguments into a namespace object.
+  args = parser.parse_args()
+  # Load the configuration from the file.
+  config = ReadProjectConfig(args.config)
 
-  # Define the model name.
-  modelName = "ConvNeXtV2"
-  # Determine the device to use.
-  device = "cuda" if (torch.cuda.is_available()) else "cpu"
-  # Define the image size.
-  imageSize = 224
+  # Extract base parameters for the experiment grid.
+  baseOutputDir = str(Path(config.get("OutputDir", "Results")).parent)
+  fprint("Getting the results from:", baseOutputDir)
+
+  # Extract the data dir from the configs.
+  datasetPath = config.get("DataDir", "./data")
+  fprint("Dataset path:", datasetPath)
+
+  devicePref = config.get("Device", "auto")
+  # Determine the computation device.
+  if (devicePref == "auto"):
+    # Use CUDA if available, otherwise CPU.
+    device = "cuda" if (torch.cuda.is_available()) else "cpu"
+  else:
+    # Use the specified device.
+    device = devicePref
+  fprint(f"Using device: {device}.")
+
+  # Extract the split name from the configuration.
+  splitName = config.get("TargetSplit", "test")
+  fprint(f"Using split \"{splitName}\".")
+
+  # Find the best model checkpoint path from the configuration or use a specific checkpoint if provided.
+  specificCheckpointPath = config.get("SpecificCheckpointPath", None)
+  if (specificCheckpointPath is not None):
+    modelCheckpointPath = specificCheckpointPath
+  else:
+    # If no specific checkpoint is provided, use the best checkpoint from the RawResults csv file.
+    csvRawPath = Path(baseOutputDir) / "RawResults.csv"
+    if (not csvRawPath.exists()):
+      raise FileNotFoundError(f"`RawResults.csv` not found at {csvRawPath}. Cannot determine best model checkpoint.")
+    records = pd.read_csv(csvRawPath)
+    # Filter records for the specified split and find the best model based on validation accuracy.
+    splitRecords = records[records["SplitName"] == splitName.lower().capitalize()]
+    if (splitRecords.empty):
+      raise ValueError(f"No records found for split \"{splitName}\" in `RawResults.csv`.")
+    bestRecordIdx = splitRecords.loc[splitRecords["Weighted Accuracy"].idxmax()]
+    modelCheckpointPath = Path(baseOutputDir) / bestRecordIdx["ExperimentName"] / bestRecordIdx[
+      "RunName"] / "FinalModel.pt"
+    if (not Path(modelCheckpointPath).exists()):
+      raise FileNotFoundError(f"Best model checkpoint not found at {modelCheckpointPath}. Please check the path.")
+  fprint(f"Using model checkpoint: {modelCheckpointPath}.")
+
+  # Define the output directory for the results based on the best model's experiment and run names.
+  outputDirectory = Path(baseOutputDir) / bestRecordIdx["ExperimentName"] / bestRecordIdx[
+    "RunName"] / "Robustness"
+  modelName = bestRecordIdx["ExperimentName"].split("-")[1]
+  fprint(f"Detected model name: {modelName}.")
+
+  # Determine effective image size based on model.
+  imageSize = int(config.get("ImageSize", 224))
+  effectiveImageSize = imageSize
+  if (modelName == "SwinTransformerV2" or modelName == "SwinV2"):
+    effectiveImageSize = 256
+    fprint(f"Detected SwinTransformerV2. Overriding image size to {effectiveImageSize}.")
+
   # Create the data pipeline to get class names.
-  pipeline = PyTorchFolderBasedDataPipeline(dataDir=datasetDirectory, imageSize=imageSize)
+  pipeline = PyTorchFolderBasedDataPipeline(dataDir=datasetPath, imageSize=effectiveImageSize)
   # Build the model.
-  model, _ = BuildViTModel(modelName, len(pipeline.classNames), device, imageSize)
+  model, _ = BuildViTModel(modelName, len(pipeline.classNames), device, effectiveImageSize)
   # Load the model weights.
   model = LoadModel(model, modelCheckpointPath, device)
   # Set the model to evaluation mode.
@@ -143,4 +207,6 @@ if (__name__ == "__main__"):
   # Move the model to the device.
   model = model.to(device)
   # Run the robustness analysis.
-  RunRobustnessAnalysis(model, datasetDirectory, outputDirectory, imageSize, pipeline.classNames, device)
+  RunRobustnessAnalysis(model, datasetPath, outputDirectory, effectiveImageSize, pipeline.classNames, device)
+  # Shut down the data pipeline to stop its persistent workers before the interpreter exits.
+  pipeline.Shutdown()

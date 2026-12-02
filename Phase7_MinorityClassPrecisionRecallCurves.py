@@ -1,15 +1,21 @@
-import os
+import argparse
 import ast
+import os
+from pathlib import Path
+
+import matplotlib.pyplot as plt
 import numpy
 import pandas
-from typing import Dict
-from pathlib import Path
-import matplotlib.pyplot as plt
-from sklearn.metrics import precision_recall_curve, average_precision_score, confusion_matrix
-from HMB.Utils import fprint
-from HMB.PlotsHelper import SaveMatplotlibFigure
+import pandas as pd
+from HMB.Initializations import IgnoreWarnings
 from HMB.Initializations import UpdateMatplotlibSettings
 from HMB.PerformanceMetrics import CalculatePerformanceMetrics
+from HMB.PlotsHelper import SaveMatplotlibFigure
+from HMB.Utils import ReadProjectConfig
+from HMB.Utils import fprint
+from sklearn.metrics import precision_recall_curve, average_precision_score, confusion_matrix
+
+from Phase1_PyTorchPretrainedViTPipeline import PyTorchFolderBasedDataPipeline
 
 
 def LoadPredictionsFromCsv(csvPath):
@@ -163,38 +169,88 @@ def PlotPrecisionRecallCurves(actualLabels, predictedProbs, classNames, outputDi
 
 
 if (__name__ == "__main__"):
-  # Update the matplotlib settings for consistent plotting.
+  fprint("Starting the Minority Class Precision-Recall Curve analysis script.")
+  IgnoreWarnings()
   UpdateMatplotlibSettings()
 
+  # Initialize the argument parser for command-line interface.
+  parser = argparse.ArgumentParser(description="ViT Pipeline Minority Class Precision-Recall Curve Analysis")
+  # Add the command-line argument for the configuration file.
+  parser.add_argument(
+    "--config",
+    type=str,
+    default="config.pytorch.yaml",
+    help="Path to the YAML or JSON configuration file"
+  )
+  # Parse the command-line arguments into a namespace object.
+  args = parser.parse_args()
+  # Load the configuration from the file.
+  config = ReadProjectConfig(args.config)
+
+  # Extract base parameters for the experiment grid.
+  baseOutputDir = str(Path(config.get("OutputDir", "Results")).parent)
+  fprint("Getting the results from:", baseOutputDir)
+
+  # Extract the data dir from the configs.
+  datasetPath = config.get("DataDir", "./data")
+  fprint("Dataset path:", datasetPath)
+
+  # Extract the split name from the configuration.
+  splitName = config.get("TargetSplit", "test")
+  fprint(f"Using split \"{splitName}\".")
+
+  # Find the best model checkpoint path from the configuration or use a specific checkpoint if provided.
+  specificCheckpointPath = config.get("SpecificCheckpointPath", None)
+  if (specificCheckpointPath is not None):
+    modelCheckpointPath = specificCheckpointPath
+  else:
+    # If no specific checkpoint is provided, use the best checkpoint from the RawResults csv file.
+    csvRawPath = Path(baseOutputDir) / "RawResults.csv"
+    if (not csvRawPath.exists()):
+      raise FileNotFoundError(f"`RawResults.csv` not found at {csvRawPath}. Cannot determine best model checkpoint.")
+    records = pd.read_csv(csvRawPath)
+    # Filter records for the specified split and find the best model based on validation accuracy.
+    splitRecords = records[records["SplitName"] == splitName.lower().capitalize()]
+    if (splitRecords.empty):
+      raise ValueError(f"No records found for split \"{splitName}\" in `RawResults.csv`.")
+    bestRecordIdx = splitRecords.loc[splitRecords["Weighted Accuracy"].idxmax()]
+    modelCheckpointPath = Path(baseOutputDir) / bestRecordIdx["ExperimentName"] / bestRecordIdx[
+      "RunName"] / "FinalModel.pt"
+    if (not Path(modelCheckpointPath).exists()):
+      raise FileNotFoundError(f"Best model checkpoint not found at {modelCheckpointPath}. Please check the path.")
+  fprint(f"Using model checkpoint: {modelCheckpointPath}.")
+
+  # Define the output directory for the results based on the best model's experiment and run names.
+  outputDirectory = Path(baseOutputDir) / bestRecordIdx["ExperimentName"] / bestRecordIdx[
+    "RunName"] / "PRC_Analysis"
+  modelName = bestRecordIdx["ExperimentName"].split("-")[1]
+  fprint(f"Detected model name: {modelName}.")
+
+  # Determine effective image size based on model.
+  imageSize = int(config.get("ImageSize", 224))
+  effectiveImageSize = imageSize
+  if (modelName == "SwinTransformerV2"):
+    effectiveImageSize = 256
+    fprint(f"Detected SwinTransformerV2. Overriding image size to {effectiveImageSize}.")
+
+  # Create the data pipeline to get the dataloaders and class names.
+  dataPipeline = PyTorchFolderBasedDataPipeline(dataDir=datasetPath, imageSize=effectiveImageSize)
+  numClasses = len(dataPipeline.classNames)
+  classNamesMapping = {idx: name for idx, name in enumerate(dataPipeline.classNames)}
+  fprint(f"Detected {numClasses} classes: {classNamesMapping}")
+
   # Define the path to the detailed predictions CSV file.
-  csvPath = r"/path/to/detailed/predictions.csv"
-
-  # Define the output directory for the PRC plots.
-  outputDirectory = r"./Experiments/PRC_Analysis"
-
-  # Define the class names mapping.
-  classNamesMapping: Dict[int, str] = {
-    0: "AMD",
-    1: "CNV",
-    2: "CSR",
-    3: "DME",
-    4: "DR",
-    5: "DRUSEN",
-    6: "MH",
-    7: "NORMAL",
-  }
-
-  # Print the starting message.
-  fprint("Starting Precision-Recall Curve analysis.")
+  csvPath = Path(baseOutputDir) / bestRecordIdx["ExperimentName"] / bestRecordIdx[
+    "RunName"] / splitName.lower().capitalize() / f"{splitName.lower().capitalize()}DetailedPredictions.csv"
+  if (not csvPath.exists()):
+    raise FileNotFoundError(f"`DetailedPredictions.csv` not found at {csvPath}. Cannot perform PRC analysis.")
+  fprint(f"Loading predictions from: {csvPath}")
 
   # Load the predictions from the CSV file.
   actualLabels, predictedProbs = LoadPredictionsFromCsv(csvPath)
 
   # Identify the minority classes in the test set.
   minorityClasses = IdentifyMinorityClasses(actualLabels, minorityRatio=0.33)
-
-  # Print the identified minority classes.
-  fprint("Identified minority classes: " + str([classNamesMapping.get(int(c), c) for c in minorityClasses]))
 
   # Generate hard predictions for overall metrics calculation.
   hardPredictions = numpy.argmax(predictedProbs, axis=1)
@@ -216,3 +272,5 @@ if (__name__ == "__main__"):
 
   # Print the completion message.
   fprint("Precision-Recall Curve analysis complete.")
+  # Shut down the data pipeline to stop its persistent workers before the interpreter exits.
+  dataPipeline.Shutdown()

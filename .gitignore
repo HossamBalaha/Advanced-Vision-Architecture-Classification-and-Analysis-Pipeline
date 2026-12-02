@@ -181,3 +181,26 @@ cython_debug/
 #  and can be added to the global gitignore or merged into this file.  For a more nuclear
 #  option (not recommended) you can uncomment the following to ignore the entire idea folder.
 #.idea/
+
+### Project-specific additions (ViT-ModelZoo-TopKFusion)
+# IDE folders
+.idea/
+.vscode/
+
+# Experiment outputs and study artifacts
+Results/
+ExpResults/
+SplitDataset/
+optuna_study.db
+
+# Model checkpoints and heavy artifacts
+*.pth
+*.pt
+*.pth.tar
+
+# Agent workspace scratch outputs (keep the scripts, ignore their outputs)
+agents/Output/
+
+# OS files
+.DS_Store
+Thumbs.db

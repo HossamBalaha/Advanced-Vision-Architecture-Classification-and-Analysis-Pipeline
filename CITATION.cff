@@ -1,0 +1,34 @@
+# This CITATION.cff file describes the software for citation purposes.
+# It follows the Citation File Format (CFF) specification version 1.2.0.
+# After creating the public GitHub repository, add its URL under
+# repository-code and repository-artifact so the citation renders with it.
+cff-version: 1.2.0
+message: "If you use this ViT image classification pipeline in your research, please cite it using the metadata in this file."
+type: software
+title: "ViT Image Classification Pipeline"
+version: "2026-12-02"
+date-released: "2026-12-02"
+authors:
+  - given-names: "Hossam Magdy"
+    family-names: "Balaha"
+    email: "h3ossam@gmail.com"
+    affiliation: "Bioengineering Department, J.B. Speed School of Engineering, University of Louisville, USA"
+    website: "https://hossambalaha.github.io/"
+keywords:
+  - "vision transformer"
+  - "image classification"
+  - "PyTorch"
+  - "explainable AI"
+  - "model calibration"
+  - "uncertainty quantification"
+  - "selective prediction"
+  - "model fusion"
+  - "medical image analysis"
+abstract: >-
+  A production-grade PyTorch research pipeline for image classification with Vision Transformers and other
+  state-of-the-art architectures. The pipeline covers a configurable training grid, result aggregation,
+  integrated Explainable AI (Grad-CAM, RISE, Integrated Gradients), calibration analysis, robustness and
+  stability studies, uncertainty decomposition, dataset cartography, selective prediction, and
+  accuracy-efficiency Pareto analysis, together with alternative model-zoo and Top-K fusion studies. All
+  phases are self-contained scripts driven by a single configuration file.
+license: "Academic and Non-Commercial License (see the LICENSE file)"

@@ -1,9 +1,10 @@
-# Import the json module for reading evaluation metrics.
-import json
-# Import the pandas module for data manipulation.
-import pandas
-# Import the Path class for object-oriented filesystem paths.
-from pathlib import Path
+import argparse  # Import the argparse module for command-line interface.
+import json  # Import the json module for reading evaluation metrics.
+from pathlib import Path  # Import the Path class for object-oriented filesystem paths.
+
+import pandas  # Import the pandas module for data manipulation.
+# Import required HMB utility functions.
+from HMB.Utils import fprint, ReadProjectConfig
 
 
 # Define the function to aggregate results from multiple trials.
@@ -71,7 +72,15 @@ def AggregateMultiTrialResults(baseDirectory):
                   # Add the run folder name to the metrics data.
                   metricsData["RunName"] = runDir.name
                   # Add the split name to the metrics data.
-                  metricsData["SplitName"] = runDir.name
+                  metricsData["SplitName"] = metricsPath.parent.name
+                  # Add the model name to the metrics data by extracting it from the experiment name.
+                  metricsData["ModelName"] = expDir.name.split("-")[1]
+                  # Add the optimizer name to the metrics data by extracting it from the experiment name.
+                  metricsData["OptimizerName"] = expDir.name.split("-")[2]
+                  # Add the batch size to the metrics data by extracting it from the experiment name.
+                  metricsData["BatchSize"] = expDir.name.split("-")[3]
+                  # Add the loss function to the metrics data by extracting it from the experiment name.
+                  metricsData["LossFunction"] = expDir.name.split("-")[4]
                   # Append the metrics data to the collected list.
                   collectedMetrics.append(metricsData)
                   # Print a success message.
@@ -144,7 +153,10 @@ def AggregateMultiTrialResults(baseDirectory):
   print(f"\nAggregation complete. Summary saved to {summaryFilePath}")
 
   # Define the columns to keep for the raw results file.
-  rawColumns = ["ExperimentName", "RunName", "SplitName"] + targetMetrics
+  rawColumns = [
+                 "ExperimentName", "RunName", "SplitName",
+                 "ModelName", "OptimizerName", "BatchSize", "LossFunction"
+               ] + targetMetrics
   # Filter the results DataFrame to keep only the relevant columns.
   rawResultsDataFrame = resultsDataFrame[rawColumns]
   # Define the path for the raw results CSV file.
@@ -160,8 +172,22 @@ def AggregateMultiTrialResults(baseDirectory):
 
 # Define the main execution block.
 if (__name__ == "__main__"):
-  # Define the base directory containing the experiments.
-  # Update this path to your actual experiments' directory.
-  baseExperimentDir = r"/path/to/your/experiments"
+  # Initialize the argument parser for command-line interface.
+  parser = argparse.ArgumentParser(description="ViT Image Classification")
+  # Add the command-line argument for the configuration file.
+  parser.add_argument(
+    "--config",
+    type=str,
+    default="config.pytorch.yaml",
+    help="Path to the YAML or JSON configuration file"
+  )
+  # Parse the command-line arguments into a namespace object.
+  args = parser.parse_args()
+  # Load the configuration from the file.
+  config = ReadProjectConfig(args.config)
+  # Extract base parameters for the experiment grid.
+  baseOutputDir = str(Path(config.get("OutputDir", "Results")).parent)
+  fprint("Getting the results from:", baseOutputDir)
+
   # Call the aggregation function.
-  AggregateMultiTrialResults(baseExperimentDir)
+  AggregateMultiTrialResults(baseOutputDir)

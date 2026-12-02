@@ -1,70 +1,49 @@
-import os  # Import the operating system module.
-import cv2  # Import the OpenCV module for image processing.
-import copy  # Import the copy module for deep copying.
+import argparse  # Import the argparse module for command-line interface.
 import csv  # Import the csv module for writing CSV files.
+import gc  # Import the gc module for garbage collection.
 import json  # Import the json module for data serialization.
-import yaml  # Import the yaml module for configuration parsing.
-import clip  # Import the clip library for CLIP models.
-import timm  # Import the timm library for Swin Transformer.
-import numpy  # Import the numpy module for numerical operations.
-import seaborn  # Import the seaborn module for statistical data visualization.
-import time  # Import the time module for timing operations.
-import torch  # Import the torch module for deep learning.
+
+import cv2  # Import the OpenCV module for image processing.
+import matplotlib.pyplot as plt  # Import the pyplot module from matplotlib.
 import tifffile  # Import the tifffile module for reading TIFF images.
 import torch.nn  # Import the neural network module from torch.
 import torch.optim  # Import the optim module from torch.
-from tqdm import tqdm  # Import tqdm for progress bars.
-from pathlib import Path  # Import the Path class from pathlib.
-import matplotlib.pyplot as plt  # Import the pyplot module from matplotlib.
-import torch.nn.functional as F  # Import the functional module from torch.
-from sklearn.metrics import *  # Import metric functions from sklearn.
-from typing import Dict, List, Tuple, Optional, Union, Any  # Import typing utilities.
-from torchvision import datasets  # Import datasets from torchvision.
-from torchvision import transforms  # Import transforms from torchvision.
-from PIL import Image  # Import the Image module from PIL.
-# Import the Dataset, DataLoader, and WeightedRandomSampler utilities from torch.
-from torch.utils.data import Dataset, DataLoader, WeightedRandomSampler
-from timm.loss import LabelSmoothingCrossEntropy
-import torchvision  # Import the torchvision module for models and datasets.
-from HMB.Utils import fprint, NumpyEncoder
+import yaml  # Import the yaml module for configuration parsing.
 from HMB.Initializations import SeedEverything
-from HMB.PyTorchClassificationModelsZoo import *
-from HMB.PyTorchHelper import (
-  SophiaG,
-  GetOptimizer,
-  CreateTimmModel,
-  EnableMixedPrecision,
-  EarlyStopping,
-  CheckpointSaver,
-  LoadModel,
-  SavePyTorchDict,
-  LoadPyTorchDict,
-  MixupFn,
-  MixupCriterion,
-  ExponentialMovingAverage
-)
-from HMB.WSIHelper import ColorDeconvolution, StainJitter
-from HMB.PyTorchClassificationLosses import (
-  WassersteinTopologicalLoss,
-  CrossEntropyLossWrapper,
-  LabelSmoothingCrossEntropy as LSCE_Loss,
-  FocalLossRobust
-)
 from HMB.PerformanceMetrics import (
   CalculatePerformanceMetrics,
   PlotConfusionMatrix,
   PlotROCAUCCurve,
   HistoryPlotter,
 )
+from HMB.PyTorchClassificationLosses import (
+  CrossEntropyLossWrapper,
+  LabelSmoothingCrossEntropy as LSCE_Loss,
+  FocalLossRobust
+)
+from HMB.PyTorchClassificationModelsZoo import *
+from HMB.PyTorchClassificationModelsZoo import BuildViTModel
+from HMB.PyTorchHelper import (
+  GetOptimizer,
+  EnableMixedPrecision,
+  LoadModel
+)
 from HMB.PyTorchTrainingPipeline import TrainEvaluateClassificationModel
+from HMB.Utils import fprint, NumpyEncoder, ReadProjectConfig
+from HMB.WSIHelper import StainJitter
+from PIL import Image  # Import the Image module from PIL.
+# Import the Dataset, DataLoader, and WeightedRandomSampler utilities from torch.
+from torch.utils.data import Dataset, DataLoader, WeightedRandomSampler
+from torchvision import transforms  # Import transforms from torchvision.
 
 # Enable CuDNN benchmark for optimized convolution algorithms.
 torch.backends.cudnn.benchmark = True
 
+
 def PlotClassHistograms(
-  dataLoaders: Dict[str, DataLoader],
-  classNames: List[str],
-  outputDir: str = "Results",
+    dataLoaders: Dict[str, DataLoader],
+    classNames: List[str],
+    outputDir: str = "Results",
 ) -> None:
   # Initialize the dictionary for class counts.
   classCounts = {}
@@ -156,172 +135,6 @@ def PlotClassHistograms(
   fprint(f"Class histograms saved to {histogramFilePath}")
 
 
-# Define helper function for Background Removal using Otsu's Thresholding.
-def RemoveBackground(imgArray, thresholdFactor=0.8):
-  '''
-  Masks out white background using Otsu's thresholding on grayscale conversion.
-  Input: numpy array (H, W, C) in RGB format, float32 [0, 1].
-  Output: numpy array (H, W, C) with background set to 0 (black).
-  '''
-  # Check if image is grayscale.
-  if (imgArray.ndim == 2):
-    # Apply Otsu directly.
-    gray = imgArray
-  elif (imgArray.ndim == 3 and imgArray.shape[2] >= 3):
-    # Convert to grayscale using standard luminance formula.
-    gray = 0.2989 * imgArray[..., 0] + 0.5870 * imgArray[..., 1] + 0.1140 * imgArray[..., 2]
-  else:
-    # Return original if unsupported.
-    return imgArray
-
-  # Scale to uint8 for OpenCV Otsu.
-  grayUint8 = (gray * 255).astype(numpy.uint8)
-
-  # Apply Otsu's thresholding.
-  _, thresh = cv2.threshold(grayUint8, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
-
-  # Create a mask where tissue is present (thresh > 0 means foreground in inverted logic usually,
-  # but Otsu on white background will make background 255. We want to keep non-background).
-  # Actually, Otsu on white background typically sets background to 255.
-  # We want to keep pixels that are NOT background.
-  # Let's invert: if pixel is 255 (white/bg), mask it out.
-  mask = (thresh < 128).astype(numpy.float32)  # Adjust threshold logic based on data
-
-  # Expand mask to match channels.
-  if (imgArray.ndim == 3):
-    mask = numpy.expand_dims(mask, axis=-1)
-
-  # Apply mask.
-  result = imgArray * mask
-
-  # Return result.
-  return result
-
-
-# Define the function to load pretrained ImageNet weights into custom ViT models.
-def LoadPretrainedViTWeights(
-  model: torch.nn.Module,
-  pretrainedModelName: str = "vit_base_patch16_224",
-  numClasses: int = 2,
-  verbose: bool = True,
-) -> torch.nn.Module:
-  # Load the pretrained ViT model from timm with ImageNet weights.
-  pretrainedModel = timm.create_model(pretrainedModelName, pretrained=True, num_classes=numClasses)
-  # Initialize a counter for successfully transferred layers.
-  transferredCount = 0
-  # Initialize a counter for skipped layers.
-  skippedCount = 0
-  # Extract the pretrained state dictionary.
-  pretrainedDict = pretrainedModel.state_dict()
-  # Extract the custom model state dictionary.
-  modelDict = model.state_dict()
-  # Define the mapping from pretrained ViT keys to custom model keys.
-  keyMapping = {
-    # Map the patch embedding projection weights.
-    "patch_embed.proj.weight": "patchEmbed.weight",
-    # Map the patch embedding projection bias.
-    "patch_embed.proj.bias"  : "patchEmbed.bias",
-    # Map the class token parameter.
-    "cls_token"              : "clsToken",
-    # Map the final layer normalization weights.
-    "norm.weight"            : "norm.weight",
-    # Map the final layer normalization bias.
-    "norm.bias"              : "norm.bias",
-  }
-  # Iterate through the key mapping to transfer compatible weights.
-  for pretrainedKey, customKey in keyMapping.items():
-    # Check if both keys exist in their respective state dictionaries.
-    if (pretrainedKey in pretrainedDict and customKey in modelDict):
-      # Check if the tensor shapes match exactly.
-      if (pretrainedDict[pretrainedKey].shape == modelDict[customKey].shape):
-        # Copy the pretrained weights into the custom model.
-        modelDict[customKey] = pretrainedDict[pretrainedKey]
-        # Increment the transferred counter.
-        transferredCount += 1
-      else:
-        # Print a shape mismatch warning if verbose mode is enabled.
-        if (verbose):
-          fprint(
-            f"  Shape mismatch for {customKey}: pretrained {pretrainedDict[pretrainedKey].shape} vs custom {modelDict[customKey].shape}. Skipping.")
-        # Increment the skipped counter.
-        skippedCount += 1
-    else:
-      # Increment the skipped counter for missing keys.
-      skippedCount += 1
-  # Handle positional embedding transfer with interpolation if needed.
-  if ("pos_embed" in pretrainedDict and "posEmbed" in modelDict):
-    # Get the pretrained positional embedding tensor.
-    pretrainedPos = pretrainedDict["pos_embed"]
-    # Get the custom model positional embedding tensor.
-    customPos = modelDict["posEmbed"]
-    # Check if the shapes match exactly.
-    if (pretrainedPos.shape == customPos.shape):
-      # Copy the positional embedding directly.
-      modelDict["posEmbed"] = pretrainedPos
-      # Increment the transferred counter.
-      transferredCount += 1
-    else:
-      # Interpolate the positional embedding to match the custom model sequence length.
-      # Separate the class token position from the spatial positions.
-      pretrainedClsPos = pretrainedPos[:, :1, :]
-      # Extract the spatial positional embeddings.
-      pretrainedSpatialPos = pretrainedPos[:, 1:, :]
-      # Get the target spatial sequence length from the custom model.
-      targetSpatialLen = customPos.shape[1] - 1
-      # Get the source spatial sequence length from the pretrained model.
-      sourceSpatialLen = pretrainedSpatialPos.shape[1]
-      # Calculate the source grid size assuming a square layout.
-      sourceGridSize = int(sourceSpatialLen ** 0.5)
-      # Calculate the target grid size assuming a square layout.
-      targetGridSize = int(targetSpatialLen ** 0.5)
-      # Check if both grid sizes are valid perfect squares.
-      if (sourceGridSize * sourceGridSize == sourceSpatialLen and targetGridSize * targetGridSize == targetSpatialLen):
-        # Reshape the spatial positions to a 2D grid for interpolation.
-        posGrid = pretrainedSpatialPos.reshape(1, sourceGridSize, sourceGridSize, -1).permute(0, 3, 1, 2)
-        # Apply bilinear interpolation to resize the positional grid.
-        posGridResized = torch.nn.functional.interpolate(
-          posGrid,
-          size=(targetGridSize, targetGridSize),
-          mode="bilinear",
-          align_corners=False,
-        )
-        # Reshape back to sequence format.
-        posGridResized = posGridResized.permute(0, 2, 3, 1).reshape(1, targetSpatialLen, -1)
-        # Concatenate the class token position with the resized spatial positions.
-        modelDict["posEmbed"] = torch.cat([pretrainedClsPos, posGridResized], dim=1)
-        # Increment the transferred counter.
-        transferredCount += 1
-        # Print the interpolation message if verbose mode is enabled.
-        if (verbose):
-          fprint(f"  Interpolated positional embedding from {sourceSpatialLen} to {targetSpatialLen} spatial tokens.")
-      else:
-        # Print a warning if grid sizes are not valid.
-        if (verbose):
-          fprint(f"  Cannot interpolate positional embedding: non-square grid. Skipping.")
-        # Increment the skipped counter.
-        skippedCount += 1
-  # Handle classification head transfer if the number of classes matches.
-  if ("head.weight" in pretrainedDict and "head.weight" in modelDict):
-    # Check if the head dimensions match.
-    if (pretrainedDict["head.weight"].shape == modelDict["head.weight"].shape):
-      # Copy the classification head weights.
-      modelDict["head.weight"] = pretrainedDict["head.weight"]
-      # Copy the classification head bias if it exists.
-      if ("head.bias" in pretrainedDict and "head.bias" in modelDict):
-        modelDict["head.bias"] = pretrainedDict["head.bias"]
-      # Increment the transferred counter.
-      transferredCount += 1
-  # Load the modified state dictionary back into the custom model.
-  model.load_state_dict(modelDict)
-  # Print the transfer summary if verbose mode is enabled.
-  if (verbose):
-    fprint(
-      f"  Pretrained weight transfer complete: {transferredCount} layers transferred, {skippedCount} layers skipped.")
-    fprint(f"  Custom blocks (KAN/ODE/Spiking/etc.) remain randomly initialized and will learn during fine-tuning.")
-  # Return the model with transferred weights.
-  return model
-
-
 class FeatureExtractorWrapper(torch.nn.Module):
   # Initialize the feature extractor wrapper.
   def __init__(self, model):
@@ -383,32 +196,6 @@ class FeatureExtractorWrapper(torch.nn.Module):
       return logits, torch.zeros(logits.size(0), 1, device=logits.device)
 
 
-def LoadConfig(
-  configPath: str,
-) -> Dict[str, Any]:
-  '''
-  Load configuration from a YAML or JSON file, or generate a default one.
-  '''
-  # Check if the file exists.
-  if (not Path(configPath).exists()):
-    # Raise an error if the file is not found.
-    raise FileNotFoundError(f"Configuration file not found: {configPath}")
-  # Open the file for reading.
-  with open(configPath, "r") as f:
-    # Check the file extension.
-    if (configPath.endswith(".json")):
-      # Load the JSON configuration.
-      config = json.load(f)
-    elif (configPath.endswith(".yaml") or configPath.endswith(".yml")):
-      # Load the YAML configuration.
-      config = yaml.safe_load(f)
-    else:
-      # Raise an error for unsupported file formats.
-      raise ValueError("Unsupported configuration file format. Use .json, .yaml, or .yml.")
-  # Return the loaded configuration dictionary.
-  return config
-
-
 class GenericImageDataset(Dataset):
   '''
   Custom PyTorch Dataset for generic image classification.
@@ -416,13 +203,13 @@ class GenericImageDataset(Dataset):
 
   # Initialize the generic image dataset loader.
   def __init__(
-    self,
-    rootDir: str,
-    split: str,
-    transform: transforms.Compose,
-    imageSize: int,
-    useBackgroundRemoval: bool = False,
-    useColorDeconvolution: bool = False,
+      self,
+      rootDir: str,
+      split: str,
+      transform: transforms.Compose,
+      imageSize: int,
+      useBackgroundRemoval: bool = False,
+      useColorDeconvolution: bool = False,
   ) -> None:
     # Call the parent class constructor.
     super().__init__()
@@ -571,15 +358,15 @@ class PyTorchFolderBasedDataPipeline:
 
   # Initialize the data pipeline.
   def __init__(
-    self,
-    dataDir: str,
-    batchSize: int = 32,
-    imageSize: int = 224,
-    numWorkers: int = 1,
-    useAugmentation: bool = True,
-    useStainJitter: bool = False,
-    useBackgroundRemoval: bool = False,
-    useColorDeconvolution: bool = False,
+      self,
+      dataDir: str,
+      batchSize: int = 32,
+      imageSize: int = 224,
+      numWorkers: int = 1,
+      useAugmentation: bool = True,
+      useStainJitter: bool = False,
+      useBackgroundRemoval: bool = False,
+      useColorDeconvolution: bool = False,
   ) -> None:
     # Store the root data directory.
     self.dataDir = Path(dataDir)
@@ -722,9 +509,9 @@ class PyTorchFolderBasedDataPipeline:
 
   # Build the PyTorch DataLoader pipeline for a specific split.
   def _buildPipeline(
-    self,
-    split: str,
-    isTraining: bool,
+      self,
+      split: str,
+      isTraining: bool,
   ) -> Optional[DataLoader]:
     # Determine the target split directory.
     splitDir = self.rootPath / split
@@ -766,10 +553,30 @@ class PyTorchFolderBasedDataPipeline:
       persistent_workers=True if (self.numWorkers > 0) else False,
     )
 
+  # Shut down the data loaders of the pipeline to stop their persistent workers before the interpreter exits.
+  def Shutdown(self):
+    # Iterate over a snapshot of the attribute names of the pipeline instance.
+    for attributeName in list(vars(self).keys()):
+      # Fetch the current attribute value by its name.
+      attributeValue = getattr(self, attributeName)
+      # Check whether the attribute is a data loader instance.
+      if (isinstance(attributeValue, DataLoader)):
+        # Shut down the iterator of the data loader to stop its persistent worker processes.
+        if (hasattr(attributeValue, "_iterator") and (attributeValue._iterator is not None) and hasattr(
+            attributeValue._iterator, "_shutdown_workers")):
+          # Request the iterator to shut down its worker processes while the interpreter is still alive.
+          attributeValue._iterator._shutdown_workers()
+          # Discard the reference to the shut-down iterator from the data loader.
+          attributeValue._iterator = None
+        # Clear the loader reference so the discarded data loader can be finalized.
+        setattr(self, attributeName, None)
+    # Force the garbage collector to finalize the discarded data loaders.
+    gc.collect()
+
 
 def AdaptModelInputChannels(
-  model: torch.nn.Module,
-  targetChannels: int,
+    model: torch.nn.Module,
+    targetChannels: int,
 ) -> torch.nn.Module:
   '''
   Finds the first Conv2D layer in the model and adapts its weights to accept "targetChannels".
@@ -871,40 +678,40 @@ def AdaptModelInputChannels(
 
 
 def CreateFitViTModel(
-  trainLoader: DataLoader,
-  valLoader: DataLoader,
-  modelName: str,
-  numClasses: int,
-  numEpochs: int = 50,
-  learningRate: float = 1e-4,
-  device: str = "cuda",
-  outputDir: str = "Results",
-  patience: int = 10,
-  imageSize: int = 224,
-  optimizerName: str = "Adam",
-  useAmp: bool = False,
-  accumulationSteps: int = 1,
-  useEma: bool = False,
-  useMixup: bool = False,
-  mixupAlpha: float = 0.2,
-  cutmixAlpha: float = 1.0,
-  lossFunction: str = "CrossEntropy",
-  labelSmoothing: float = 0.0,
-  schedulerName: str = "None",
-  judgeBy: str = "val_accuracy",
-  saveEvery: Optional[int] = None,
-  maxGradNorm: Optional[float] = None,
-  resumeFromCheckpoint: bool = False,
-  useTopoWassersteinLoss: bool = True,
-  epsilon: float = 0.1,
-  lambdaTopo: float = 0.1,
-  lambdaContrastive: float = 0.1,
-  usePretrainedCustomModels: bool = False,
-  pretrainedModelName: str = "vit_base_patch16_224",
+    trainLoader: DataLoader,
+    valLoader: DataLoader,
+    modelName: str,
+    numClasses: int,
+    numEpochs: int = 50,
+    learningRate: float = 1e-4,
+    device: str = "cuda",
+    outputDir: str = "Results",
+    patience: int = 10,
+    imageSize: int = 224,
+    optimizerName: str = "Adam",
+    useAmp: bool = False,
+    accumulationSteps: int = 1,
+    useEma: bool = False,
+    useMixup: bool = False,
+    mixupAlpha: float = 0.2,
+    cutmixAlpha: float = 1.0,
+    lossFunction: str = "CrossEntropy",
+    labelSmoothing: float = 0.0,
+    schedulerName: str = "None",
+    judgeBy: str = "val_accuracy",
+    saveEvery: Optional[int] = None,
+    maxGradNorm: Optional[float] = None,
+    resumeFromCheckpoint: bool = False,
+    useTopoWassersteinLoss: bool = True,
+    epsilon: float = 0.1,
+    lambdaTopo: float = 0.1,
+    lambdaContrastive: float = 0.1,
+    usePretrainedCustomModels: bool = False,
+    pretrainedModelName: str = "vit_base_patch16_224",
 ) -> Tuple[torch.nn.Module, Dict[str, List[float]], Any, Dict[str, Any]]:
   # Determine effective image size based on model.
   effectiveImageSize = imageSize
-  if (modelName == "SwinTransformerV2"):
+  if (modelName == "SwinTransformerV2" or modelName == "SwinV2"):
     effectiveImageSize = 256
   elif (modelName == "SwinTransformerLarge384"):
     effectiveImageSize = 384
@@ -1004,10 +811,10 @@ def CreateFitViTModel(
   # HMB Pipeline returns "train_loss", "val_loss", etc.
   # We retain the lowercase keys as strictly required by HistoryPlotter and CSV exporters.
   formattedHistory = {
-    "train_loss": history.get("train_loss", []),
-    "val_loss": history.get("val_loss", []),
+    "train_loss"    : history.get("train_loss", []),
+    "val_loss"      : history.get("val_loss", []),
     "train_accuracy": history.get("train_accuracy", []),
-    "val_accuracy": history.get("val_accuracy", []),
+    "val_accuracy"  : history.get("val_accuracy", []),
   }
 
   # Load the best model.
@@ -1026,15 +833,15 @@ def CreateFitViTModel(
 
 
 def EvaluateModel(
-  model: torch.nn.Module,
-  dataLoader: DataLoader,
-  outputDir: str = "Results",
-  savePlots: bool = True,
-  classNames: Optional[List[str]] = None,
-  prefix: str = "Test",
-  device: str = "cuda",
-  numClasses: int = 3,
-  secondaryModel: Any = None,
+    model: torch.nn.Module,
+    dataLoader: DataLoader,
+    outputDir: str = "Results",
+    savePlots: bool = True,
+    classNames: Optional[List[str]] = None,
+    prefix: str = "Test",
+    device: str = "cuda",
+    numClasses: int = 3,
+    secondaryModel: Any = None,
 ) -> Dict[str, Union[float, numpy.ndarray, str]]:
   # Print the evaluation start message.
   fprint(f"Starting evaluation: savePlots={savePlots} | outputDir={outputDir} | prefix={prefix}")
@@ -1215,42 +1022,42 @@ def EvaluateModel(
 
 
 def RunCompletePipeline(
-  dataDir: str,
-  outputDir: str = "Results",
-  modelName: str = "StandardViT",
-  numEpochs: int = 50,
-  batchSize: int = 16,
-  imageSize: int = 224,
-  learningRate: float = 1e-4,
-  devicePref: Optional[str] = "auto",
-  patience: int = 10,
-  optimizerName: str = "Adam",
-  useAmp: bool = False,
-  accumulationSteps: int = 1,
-  useEma: bool = False,
-  useMixup: bool = False,
-  mixupAlpha: float = 0.2,
-  cutmixAlpha: float = 1.0,
-  lossFunction: str = "CrossEntropy",
-  labelSmoothing: float = 0.0,
-  schedulerName: str = "None",
-  useAugmentation: bool = True,
-  useStainJitter: bool = False,
-  useBackgroundRemoval: bool = False,
-  useColorDeconvolution: bool = False,
-  useTopoWassersteinLoss: bool = True,
-  epsilon: float = 0.1,
-  lambdaTopo: float = 0.1,
-  lambdaContrastive: float = 0.1,
-  usePretrainedCustomModels: bool = False,
-  pretrainedModelName: str = "vit_base_patch16_224",
+    dataDir: str,
+    outputDir: str = "Results",
+    modelName: str = "StandardViT",
+    numEpochs: int = 50,
+    batchSize: int = 16,
+    imageSize: int = 224,
+    learningRate: float = 1e-4,
+    devicePref: Optional[str] = "auto",
+    patience: int = 10,
+    optimizerName: str = "Adam",
+    useAmp: bool = False,
+    accumulationSteps: int = 1,
+    useEma: bool = False,
+    useMixup: bool = False,
+    mixupAlpha: float = 0.2,
+    cutmixAlpha: float = 1.0,
+    lossFunction: str = "CrossEntropy",
+    labelSmoothing: float = 0.0,
+    schedulerName: str = "None",
+    useAugmentation: bool = True,
+    useStainJitter: bool = False,
+    useBackgroundRemoval: bool = False,
+    useColorDeconvolution: bool = False,
+    useTopoWassersteinLoss: bool = True,
+    epsilon: float = 0.1,
+    lambdaTopo: float = 0.1,
+    lambdaContrastive: float = 0.1,
+    usePretrainedCustomModels: bool = False,
+    pretrainedModelName: str = "vit_base_patch16_224",
 ) -> Dict[str, Any]:
   # Print the pipeline initialization message.
   fprint("Starting ViT Image Classification Pipeline")
   # Determine the computation device.
   if (devicePref == "auto"):
     # Use CUDA if available, otherwise CPU.
-    device = "cuda" if torch.cuda.is_available() else "cpu"
+    device = "cuda" if (torch.cuda.is_available()) else "cpu"
   else:
     # Use the specified device.
     device = devicePref
@@ -1364,7 +1171,7 @@ def RunCompletePipeline(
     usePretrainedCustomModels=usePretrainedCustomModels,
     pretrainedModelName=pretrainedModelName,
   )
-  print(f"Training complete. Best model saved to {configs['ModelCheckpointPath']}")
+  fprint(f"Training complete. Best model saved to {configs['ModelCheckpointPath']}")
   # Generate and save training history visualization plots using HMB Helper.
   HistoryPlotter(
     history=history,
@@ -1391,8 +1198,8 @@ def RunCompletePipeline(
 
   # Evaluate the model on available splits and collect metrics.
   for loader, prefix in zip(
-    [pipeline.test, pipeline.val, pipeline.train],
-    ["Test", "Val", "Train"],
+      [pipeline.test, pipeline.val, pipeline.train],
+      ["Test", "Val", "Train"],
   ):
     # Check if the loader is not None.
     if (loader is not None):
@@ -1428,8 +1235,6 @@ if (__name__ == "__main__"):
     device = torch.device("cpu")
     # Print the device being used.
     fprint(f"Using device: {device}")
-  # Import the argparse module for command-line interface.
-  import argparse
 
   # Initialize the argument parser for command-line interface.
   parser = argparse.ArgumentParser(description="ViT Image Classification")
@@ -1443,7 +1248,7 @@ if (__name__ == "__main__"):
   # Parse the command-line arguments into a namespace object.
   args = parser.parse_args()
   # Load the configuration from the file.
-  config = LoadConfig(args.config)
+  config = ReadProjectConfig(args.config)
   # Extract base parameters for the experiment grid.
   baseOutputDir = str(Path(config.get("OutputDir", "Results")).parent)
   # Extract the batch size from the configuration.
@@ -1583,3 +1388,5 @@ if (__name__ == "__main__"):
   fprint("\n" + "=" * 60)
   # Print the completion message.
   fprint("All experiments completed.")
+  # Shut down the data pipeline to stop its persistent workers before the interpreter exits.
+  pipeline.Shutdown()

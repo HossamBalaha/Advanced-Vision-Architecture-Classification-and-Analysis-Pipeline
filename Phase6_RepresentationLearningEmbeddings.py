@@ -1,12 +1,19 @@
-import os, torch, pickle, numpy, pandas
-from tqdm import tqdm
 from pathlib import Path
-from HMB.Utils import fprint
-from HMB.PyTorchHelper import LoadModel
-from HMB.Initializations import UpdateMatplotlibSettings
-from HMB.PyTorchClassificationModelsZoo import BuildViTModel
+
+import argparse
+import numpy
+import pandas
+import pandas as pd
+import pickle
+import torch
 from HMB.ExplainabilityHelper import TSNEFeaturesExplainability, UMAPFeaturesExplainability
-from Step1PyTorchPretrainedViTPipeline import PyTorchFolderBasedDataPipeline
+from HMB.Initializations import IgnoreWarnings, UpdateMatplotlibSettings
+from HMB.PyTorchClassificationModelsZoo import BuildViTModel
+from HMB.PyTorchHelper import LoadModel
+from HMB.Utils import fprint, ReadProjectConfig
+from tqdm import tqdm
+
+from Phase1_PyTorchPretrainedViTPipeline import PyTorchFolderBasedDataPipeline
 
 
 def ExtractAndSaveEmbeddings(model, dataPipeline, outputDirectory, device):
@@ -195,27 +202,87 @@ def ExtractAndSaveEmbeddings(model, dataPipeline, outputDirectory, device):
 
 
 if (__name__ == "__main__"):
-  # Update the matplotlib settings for consistent plotting.
+  fprint("Starting the representation learning and embedding extraction script.")
+  IgnoreWarnings()
   UpdateMatplotlibSettings()
-  # Define the dataset directory.
-  datasetDirectory = "./data"
-  # Define the model checkpoint path.
-  modelCheckpointPath = "./Experiments/BestModel.pt"
-  # Define the output directory.
-  outputDirectory = "./Experiments/Embeddings"
 
-  # Define the model name.
-  modelName = "ConvNeXtV2"
-  # Define the number of classes.
-  numClasses = 3
-  # Determine the device to use.
-  device = "cuda" if (torch.cuda.is_available()) else "cpu"
-  # Define the image size.
-  imageSize = 224
+  # Initialize the argument parser for command-line interface.
+  parser = argparse.ArgumentParser(description="ViT Pipeline Representation Learning and Embedding Extraction")
+  # Add the command-line argument for the configuration file.
+  parser.add_argument(
+    "--config",
+    type=str,
+    default="config.pytorch.yaml",
+    help="Path to the YAML or JSON configuration file"
+  )
+  # Parse the command-line arguments into a namespace object.
+  args = parser.parse_args()
+  # Load the configuration from the file.
+  config = ReadProjectConfig(args.config)
+
+  # Extract base parameters for the experiment grid.
+  baseOutputDir = str(Path(config.get("OutputDir", "Results")).parent)
+  fprint("Getting the results from:", baseOutputDir)
+
+  # Extract the data dir from the configs.
+  datasetPath = config.get("DataDir", "./data")
+  fprint("Dataset path:", datasetPath)
+
+  devicePref = config.get("Device", "auto")
+  # Determine the computation device.
+  if (devicePref == "auto"):
+    # Use CUDA if available, otherwise CPU.
+    device = "cuda" if (torch.cuda.is_available()) else "cpu"
+  else:
+    # Use the specified device.
+    device = devicePref
+  fprint(f"Using device: {device}.")
+
+  # Extract the split name from the configuration.
+  splitName = config.get("TargetSplit", "test")
+  fprint(f"Using split \"{splitName}\".")
+
+  # Find the best model checkpoint path from the configuration or use a specific checkpoint if provided.
+  specificCheckpointPath = config.get("SpecificCheckpointPath", None)
+  if (specificCheckpointPath is not None):
+    modelCheckpointPath = specificCheckpointPath
+  else:
+    # If no specific checkpoint is provided, use the best checkpoint from the RawResults csv file.
+    csvRawPath = Path(baseOutputDir) / "RawResults.csv"
+    if (not csvRawPath.exists()):
+      raise FileNotFoundError(f"`RawResults.csv` not found at {csvRawPath}. Cannot determine best model checkpoint.")
+    records = pd.read_csv(csvRawPath)
+    # Filter records for the specified split and find the best model based on validation accuracy.
+    splitRecords = records[records["SplitName"] == splitName.lower().capitalize()]
+    if (splitRecords.empty):
+      raise ValueError(f"No records found for split \"{splitName}\" in `RawResults.csv`.")
+    bestRecordIdx = splitRecords.loc[splitRecords["Weighted Accuracy"].idxmax()]
+    modelCheckpointPath = Path(baseOutputDir) / bestRecordIdx["ExperimentName"] / bestRecordIdx[
+      "RunName"] / "FinalModel.pt"
+    if (not Path(modelCheckpointPath).exists()):
+      raise FileNotFoundError(f"Best model checkpoint not found at {modelCheckpointPath}. Please check the path.")
+  fprint(f"Using model checkpoint: {modelCheckpointPath}.")
+
+  # Define the output directory for the results based on the best model's experiment and run names.
+  outputDirectory = Path(baseOutputDir) / bestRecordIdx["ExperimentName"] / bestRecordIdx[
+    "RunName"] / "Robustness"
+  modelName = bestRecordIdx["ExperimentName"].split("-")[1]
+  fprint(f"Detected model name: {modelName}.")
+
+  # Determine effective image size based on model.
+  imageSize = int(config.get("ImageSize", 224))
+  effectiveImageSize = imageSize
+  if (modelName == "SwinTransformerV2" or modelName == "SwinV2"):
+    effectiveImageSize = 256
+    fprint(f"Detected SwinTransformerV2. Overriding image size to {effectiveImageSize}.")
+
   # Create the data pipeline to get the dataloaders and class names.
-  dataPipeline = PyTorchFolderBasedDataPipeline(dataDir=datasetDirectory, imageSize=imageSize)
+  dataPipeline = PyTorchFolderBasedDataPipeline(dataDir=datasetPath, imageSize=effectiveImageSize)
+  numClasses = len(dataPipeline.classNames)
+  fprint(f"Detected number of classes: {numClasses}.")
+
   # Build the model.
-  model, _ = BuildViTModel(modelName, numClasses, device, imageSize)
+  model, _ = BuildViTModel(modelName, numClasses, device, effectiveImageSize)
   # Load the state dictionary into the model.
   model = LoadModel(model, modelCheckpointPath, device)
   # Move the model to the device.
@@ -224,3 +291,5 @@ if (__name__ == "__main__"):
   model.eval()
   # Extract and save the embeddings using the custom loop.
   ExtractAndSaveEmbeddings(model, dataPipeline, outputDirectory, device)
+  # Shut down the data pipeline to stop its persistent workers before the interpreter exits.
+  dataPipeline.Shutdown()

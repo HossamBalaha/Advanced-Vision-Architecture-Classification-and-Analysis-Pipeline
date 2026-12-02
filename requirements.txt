@@ -1,0 +1,30 @@
+# Requirements for the ViT Image Classification Pipeline.
+# Python 3.9 or newer is required (see README.md - Environment Setup).
+# For CUDA-enabled builds, install PyTorch (torch, torchvision, torchaudio) first
+# using the command published at https://pytorch.org/get-started/locally/
+# that matches your CUDA version, then install this file.
+
+numpy
+seaborn
+matplotlib
+scikit-learn
+pillow
+pyyaml
+split-folders
+tqdm
+torch
+torchvision
+torchaudio
+timm
+ftfy
+regex
+git+https://github.com/openai/CLIP.git
+lion-pytorch
+prodigyopt
+schedulefree
+pennylane
+hmb-helpers[cv,pytorch]
+psutil
+nvidia-ml-py
+umap-learn
+Plotly

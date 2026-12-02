@@ -1,9 +1,10 @@
-# Import operating system and JSON support.
-import os, json
-# Import Path for filesystem paths.
-from pathlib import Path
+import argparse  # Import the argparse module for command-line interface.
+import json  # Import operating system and JSON support.
+import os
+from pathlib import Path  # Import Path for filesystem paths.
+
 # Import required HMB utility functions.
-from HMB.Utils import ConvertToCamelCase, AppendOrCreateNewCSV
+from HMB.Utils import ConvertToCamelCase, AppendOrCreateNewCSV, fprint, ReadProjectConfig
 
 
 # Collects validation and test results from experiment folders into CSV files.
@@ -97,7 +98,7 @@ def WriteToCsv(dataList, csvPath):
   # Check if the provided data list is empty.
   if (not dataList):
     # Print a warning message indicating no data to write.
-    print("No data to write to " + str(csvPath) + ".")
+    fprint("No data to write to " + str(csvPath) + ".")
     # Exit the function early since there is no data.
     return
   # Initialize an empty list to store the CSV column headers.
@@ -135,18 +136,31 @@ def WriteToCsv(dataList, csvPath):
   # Write the aligned rows through the HMB utility function.
   AppendOrCreateNewCSV(csvPath, rowList, header=headers)
   # Print a confirmation message indicating successful file creation.
-  print("Results saved to " + str(csvPath) + ".")
+  fprint("Results saved to " + str(csvPath) + ".")
 
 
 # Execute the script when run directly.
 if (__name__ == "__main__"):
-  # Define the base directory where the experiment folders are located.
-  baseDir = r"/path/to/your/base/directory"  # Update this path to your actual base directory.
-  # Define the base directory where the experiment folders are located.
-  baseDirectory = rf"{baseDir}/ExpResults"  # Update this path to your actual base directory.
+  # Initialize the argument parser for command-line interface.
+  parser = argparse.ArgumentParser(description="ViT Image Classification")
+  # Add the command-line argument for the configuration file.
+  parser.add_argument(
+    "--config",
+    type=str,
+    default="config.pytorch.yaml",
+    help="Path to the YAML or JSON configuration file"
+  )
+  # Parse the command-line arguments into a namespace object.
+  args = parser.parse_args()
+  # Load the configuration from the file.
+  config = ReadProjectConfig(args.config)
+  # Extract base parameters for the experiment grid.
+  baseOutputDir = str(Path(config.get("OutputDir", "Results")).parent)
+  fprint("Getting the results from:", baseOutputDir)
+
   # Define the output file name for the validation results.
-  valOutputFile = rf"{baseDir}/ValResults.csv"
+  valOutputFile = rf"{baseOutputDir}/ValResults.csv"
   # Define the output file name for the test results.
-  testOutputFile = rf"{baseDir}/TestResults.csv"
+  testOutputFile = rf"{baseOutputDir}/TestResults.csv"
   # Execute the main function to collect and save the results.
-  CollectResults(baseDirectory, valOutputFile, testOutputFile)
+  CollectResults(baseOutputDir, valOutputFile, testOutputFile)

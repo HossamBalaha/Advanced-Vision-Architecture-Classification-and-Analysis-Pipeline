@@ -1,18 +1,53 @@
+Academic and Non-Commercial License
 Copyright (c) 2026 Hossam Magdy Balaha
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to use,
-copy, modify, merge, publish, and distribute the Software solely for
-non-commercial, academic, or research purposes, subject to the following conditions:
+1. Grant of License. The copyright holder grants you (the "Licensee") a free of charge, non-exclusive,
+   non-transferable, worldwide license to use, copy, modify, merge, and distribute this software and its
+   source code, in whole or in part, solely for academic, scientific, research, educational, and other
+   non-commercial purposes, subject to the conditions below.
 
-1. The above copyright notice and this permission notice shall be included in
-   all copies or substantial portions of the Software.
-2. The Software is provided "as is", without warranty of any kind, express or
-   implied, including but not limited to the warranties of merchantability,
-   fitness for a particular purpose, and noninfringement.
-3. Any commercial use, exploitation, or distribution of the Software for
-   commercial purposes is strictly prohibited without prior written permission
-   from the copyright holder.
+2. Attribution. Redistributions of the software, in source or binary form, in whole or in part, must retain
+   this license notice and the copyright notice, and any published work that makes use of the software must
+   credit the copyright holder. Licensees are strongly encouraged to cite the software using the citation
+   metadata provided in the CITATION.cff file of this repository.
 
-For commercial licensing inquiries, please contact the author at:
-hmbala01@louisville.edu or visit https://hossambalaha.github.io/
+3. Commercial Use Restriction. Any commercial use, exploitation, sale, licensing, sublicensing, or
+   distribution of this software, in whole or in part, including its use in products or services that are
+   sold, marketed, or otherwise monetized, requires the prior express written permission of the copyright
+   holder. For commercial licensing inquiries, contact h3ossam@gmail.com or refer to the contact
+   information published at https://hossambalaha.github.io/.
+
+4. Derivative Works. Licensees may modify the software for their own academic and non-commercial use and may
+   distribute their modifications under the terms of this license, provided that (a) the modifications are
+   clearly identified as such, (b) the original copyright notice and this license are preserved, and (c) the
+   modifications are not used commercially without the prior written permission of the copyright holder.
+
+5. Third-Party Components. This software depends on and may incorporate third-party libraries and pretrained
+   model weights, each governed by its own upstream license and terms of use. Nothing in this license
+   overrides the terms of those upstream licenses, and Licensees are responsible for complying with them,
+   including any restrictions that apply to the pretrained weights distributed with or referenced by the
+   software. The ATTRIBUTION.md file summarizes the third-party components used by this project.
+
+6. No Warranty. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING
+   BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND
+   NON-INFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING FROM, OUT OF, OR IN CONNECTION
+   WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+7. Limitation of Liability. To the maximum extent permitted by applicable law, the copyright holder shall not
+   be liable for any direct, indirect, incidental, special, exemplary, or consequential damages (including,
+   but not limited to, procurement of substitute goods or services; loss of use, data, or profits; or business
+   interruption) however caused and on any theory of liability, whether in contract, strict liability, or
+   tort (including negligence or otherwise) arising in any way out of the use of this software, even if
+   advised OF THE POSSIBILITY OF SUCH DAMAGE.
+
+8. Acceptance. By using, copying, modifying, or distributing this software, the Licensee acknowledges that
+   they have read, understood, and agreed to be bound by the terms of this license. If the Licensee does not
+   agree with any of these terms, they must not use, copy, modify, or distribute the software.
+
+9. Termination. This license and the rights granted hereunder terminate automatically and immediately upon
+   any breach of its terms by the Licensee. Sections 6 and 7 survive any termination of this license.
+
+10. Contact. For questions regarding this license, commercial licensing, or other permissions, please
+    contact Hossam Magdy Balaha at h3ossam@gmail.com or through the contact information published at
+    https://hossambalaha.github.io/.
