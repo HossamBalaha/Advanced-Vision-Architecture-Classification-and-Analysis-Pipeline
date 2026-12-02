@@ -275,7 +275,7 @@ if (__name__ == "__main__"):
   UpdateMatplotlibSettings()
 
   # Initialize the argument parser for command-line interface.
-  parser = argparse.ArgumentParser(description="ViT Pipeline Uncertainty Decomposition Analysis")
+  parser = argparse.ArgumentParser(description="Uncertainty Decomposition Analysis")
   # Add the command-line argument for the configuration file.
   parser.add_argument(
     "--config",

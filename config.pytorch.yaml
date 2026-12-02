@@ -1,6 +1,6 @@
-# ==============================================================================
-# VIT IMAGE CLASSIFICATION PIPELINE - CONFIGURATION FILE.
-# ==============================================================================
+# =======================================================================================
+# ADVANCED VISION ARCHITECTURE CLASSIFICATION AND ANALYSIS PIPELINE - CONFIGURATION FILE
+# =======================================================================================
 # Update the values below according to your dataset and training requirements.
 # This configuration file contains parameters for the various ViT implementations.
 

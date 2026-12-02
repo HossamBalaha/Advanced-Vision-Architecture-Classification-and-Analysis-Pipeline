@@ -1,4 +1,4 @@
-# Requirements for the ViT Image Classification Pipeline.
+# Requirements for the Advanced Vision Architecture Classification and Analysis Pipeline.
 # Python 3.9 or newer is required (see README.md - Environment Setup).
 # For CUDA-enabled builds, install PyTorch (torch, torchvision, torchaudio) first
 # using the command published at https://pytorch.org/get-started/locally/

@@ -1053,7 +1053,7 @@ def RunCompletePipeline(
     pretrainedModelName: str = "vit_base_patch16_224",
 ) -> Dict[str, Any]:
   # Print the pipeline initialization message.
-  fprint("Starting ViT Image Classification Pipeline")
+  fprint("Starting Advanced Vision Architecture Classification and Analysis Pipeline")
   # Determine the computation device.
   if (devicePref == "auto"):
     # Use CUDA if available, otherwise CPU.

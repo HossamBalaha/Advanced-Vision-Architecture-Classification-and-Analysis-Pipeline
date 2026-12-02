@@ -294,7 +294,7 @@ if (__name__ == "__main__"):
   UpdateMatplotlibSettings()
 
   # Initialize the argument parser for command-line interface.
-  parser = argparse.ArgumentParser(description="ViT Pipeline Ablation Effect Decomposition")
+  parser = argparse.ArgumentParser(description="Ablation Effect Decomposition")
   # Add the command-line argument for the configuration file.
   parser.add_argument(
     "--config",

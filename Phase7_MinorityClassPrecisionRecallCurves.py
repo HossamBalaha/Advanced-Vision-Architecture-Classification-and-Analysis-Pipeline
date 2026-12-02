@@ -174,7 +174,7 @@ if (__name__ == "__main__"):
   UpdateMatplotlibSettings()
 
   # Initialize the argument parser for command-line interface.
-  parser = argparse.ArgumentParser(description="ViT Pipeline Minority Class Precision-Recall Curve Analysis")
+  parser = argparse.ArgumentParser(description="Minority Class Precision-Recall Curve Analysis")
   # Add the command-line argument for the configuration file.
   parser.add_argument(
     "--config",

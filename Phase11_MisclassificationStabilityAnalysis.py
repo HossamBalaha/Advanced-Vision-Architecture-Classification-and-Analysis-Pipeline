@@ -480,7 +480,7 @@ if (__name__ == "__main__"):
   UpdateMatplotlibSettings()
 
   # Initialize the argument parser for command-line interface.
-  parser = argparse.ArgumentParser(description="ViT Pipeline Misclassification Stability Analysis")
+  parser = argparse.ArgumentParser(description="Misclassification Stability Analysis")
   # Add the command-line argument for the configuration file.
   parser.add_argument(
     "--config",

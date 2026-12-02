@@ -1,4 +1,4 @@
-# Contributing to the ViT Image Classification Pipeline
+# Contributing to the Advanced Vision Architecture Classification and Analysis Pipeline
 
 Thank you for your interest in contributing. This document explains how to propose changes to this repository.
 By participating in this project, you agree to abide by the [Code of Conduct](CODE_OF_CONDUCT.md).

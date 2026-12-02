@@ -122,4 +122,4 @@ scripts and the `src/` engine package were folded directly into the phase files.
 ## [2026-11-27] - Initial Model-Zoo + Top-K Fusion Merge
 
 - First integration of the model-zoo individual experiments, top-K selection, six fusion mechanisms, resource
-  monitoring, and statistical validation into the general ViT codebase.
+  monitoring, and statistical validation into the general vision architecture codebase.

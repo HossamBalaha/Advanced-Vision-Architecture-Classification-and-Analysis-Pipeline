@@ -3340,7 +3340,7 @@ if (__name__ == "__main__"):
 
   # Initialize the argument parser for the command-line interface.
   parser = argparse.ArgumentParser(
-    description="ViT Pipeline AltPhase1 - Model-Zoo Individual Experiments: every configured architecture runs as "
+    description="AltPhase1 - Model-Zoo Individual Experiments: every configured architecture runs as "
                 "its own complete individual experiment under the identical shared protocol (no baseline roles), "
                 "followed by the probability-derived ranking, the top-K selection, and the pairwise McNemar "
                 "significance tests. Every setting is read from config.pytorch.yaml exactly like the other phases.")

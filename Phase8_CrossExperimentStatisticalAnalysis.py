@@ -461,7 +461,7 @@ if (__name__ == "__main__"):
   UpdateMatplotlibSettings()
 
   # Initialize the argument parser for command-line interface.
-  parser = argparse.ArgumentParser(description="ViT Pipeline Cross-Experiment Statistical Analysis")
+  parser = argparse.ArgumentParser(description="Cross-Experiment Statistical Analysis")
   # Add the command-line argument for the configuration file.
   parser.add_argument(
     "--config",

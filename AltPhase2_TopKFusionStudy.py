@@ -1619,7 +1619,7 @@ if (__name__ == "__main__"):
 
   # Initialize the argument parser for the command-line interface.
   parser = argparse.ArgumentParser(
-    description="ViT Pipeline AltPhase2 - Top-K Fusion Study: fuses the top-K model-zoo members' prediction "
+    description="AltPhase2 - Top-K Fusion Study: fuses the top-K model-zoo members' prediction "
                 "probabilities with the configured mechanisms (SoftVoting, HardVoting, GeometricMean, RankBorda, "
                 "Stacking, and the Squeeze-and-Excitation attention gate), each with the same interpretation "
                 "bundle as the main pipeline plus the probability-level extras, followed by the aggregated "

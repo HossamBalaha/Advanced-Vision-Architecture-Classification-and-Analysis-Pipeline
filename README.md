@@ -1,4 +1,4 @@
-# Comprehensive Guide to Vision Transformer (ViT) Image Classification Pipeline
+# Advanced Vision Architecture Classification and Analysis Pipeline
 
 <p align="center">
   <img src="https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white" alt="Python Version">
@@ -67,8 +67,9 @@
 
 ## Introduction
 
-This repository provides a robust, production-grade PyTorch pipeline for image classification utilizing Vision
-Transformers (ViT), hybrid classical-quantum networks, and other state-of-the-art architectures, including
+This repository provides a robust, production-grade PyTorch pipeline for image classification utilizing advanced vision 
+architectures, including Vision Transformers (ViT), hybrid classical-quantum networks, 
+and other state-of-the-art architectures, including
 Kolmogorov-Arnold Networks (KANs), Neural Ordinary Differential Equations (Neural ODEs), Spiking Neural Networks (SNNs),
 Hypernetworks, Liquid State Space Vision Transformers (LiquidSSM-ViT), Test-Time Evolving Transformers (TTT-ViT), Tensor
 Network Entangled Vision Transformers (TNE-ViT), and Diffusion-Prior Energy Vision Transformers (DiffEnergy-ViT).
@@ -252,9 +253,9 @@ searches. Create a file named `config.pytorch.yaml` in your working directory.
 ### Example Configuration File
 
 ```yaml
-# ==============================================================================
-# VIT IMAGE CLASSIFICATION PIPELINE - CONFIGURATION FILE
-# ==============================================================================
+# =======================================================================================
+# ADVANCED VISION ARCHITECTURE CLASSIFICATION AND ANALYSIS PIPELINE - CONFIGURATION FILE
+# =======================================================================================
 
 # --- Data and Output Paths ---
 DataDir: "/path/to/your/dataset"
@@ -1057,7 +1058,7 @@ Results/
 ## Example Console Output
 
 ```text
-Starting ViT Image Classification Pipeline
+Starting Advanced Vision Architecture Classification and Analysis Pipeline
 Using device: cuda
 Data Directory: ...
 Output Directory: ...

@@ -349,7 +349,7 @@ if (__name__ == "__main__"):
   UpdateMatplotlibSettings()
 
   # Initialize the argument parser for command-line interface.
-  parser = argparse.ArgumentParser(description="ViT Pipeline Accuracy-Efficiency Pareto Front Analysis")
+  parser = argparse.ArgumentParser(description="Accuracy-Efficiency Pareto Front Analysis")
   # Add the command-line argument for the configuration file.
   parser.add_argument(
     "--config",

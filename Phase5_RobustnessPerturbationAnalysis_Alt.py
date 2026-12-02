@@ -211,7 +211,7 @@ if (__name__ == "__main__"):
   UpdateMatplotlibSettings()
 
   # Initialize the argument parser for command-line interface.
-  parser = argparse.ArgumentParser(description="ViT Pipeline Robustness and Perturbation Analysis")
+  parser = argparse.ArgumentParser(description="Robustness and Perturbation Analysis")
   # Add the command-line argument for the configuration file.
   parser.add_argument(
     "--config",

@@ -3,9 +3,9 @@
 # After creating the public GitHub repository, add its URL under
 # repository-code and repository-artifact so the citation renders with it.
 cff-version: 1.2.0
-message: "If you use this ViT image classification pipeline in your research, please cite it using the metadata in this file."
+message: "If you use this Advanced Vision Architecture Classification and Analysis Pipeline in your research, please cite it using the metadata in this file."
 type: software
-title: "ViT Image Classification Pipeline"
+title: "Advanced Vision Architecture Classification and Analysis Pipeline"
 version: "2026-12-02"
 date-released: "2026-12-02"
 authors:
