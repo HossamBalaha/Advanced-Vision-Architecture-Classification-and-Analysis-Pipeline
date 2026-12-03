@@ -25,25 +25,26 @@
 import argparse
 # Import the json module for the summary serialization.
 import json
-# Import the operating system module for filesystem paths.
-import os
-# Import the pathlib module for filesystem paths.
-from pathlib import Path
-
 # Import the matplotlib plotting interface.
 import matplotlib.pyplot as plt
 # Import NumPy for numerical array operations.
 import numpy
+# Import the operating system module for filesystem paths.
+import os
 # Import the pandas library for tabular outputs.
 import pandas
 # Import the pandas library under the conventional alias.
 import pandas as pd
+# Import the textwrap module for wrapping long strings.
+import textwrap
 # Import the HMB initializations used by the pipeline phases.
 from HMB.Initializations import IgnoreWarnings, UpdateMatplotlibSettings
 # Import the HMB figure-saving helper.
 from HMB.PlotsHelper import SaveMatplotlibFigure
 # Import the HMB console printer and configuration reader.
 from HMB.Utils import fprint, ReadProjectConfig
+# Import the pathlib module for filesystem paths.
+from pathlib import Path
 
 
 # Define the function to collect the matched comparisons of one factor.
@@ -161,9 +162,9 @@ def BootstrapMeanDelta(deltaValues, numSamples, randomSeed, alphaLevel):
 
 # Define the function to plot the forest of the matched comparisons of a factor.
 def PlotEffectForest(comparisonRows, factorKey, metricKey, outputDirectory, dpi):
-  r'''
+  """
   Render the effect sizes with their confidence intervals as a forest plot.
-  '''
+  """
   # Resolve the number of plotted comparisons.
   numComparisons = len(comparisonRows)
   # Guard against empty forests.
@@ -172,50 +173,135 @@ def PlotEffectForest(comparisonRows, factorKey, metricKey, outputDirectory, dpi)
     fprint(f"No matched comparisons for the factor {factorKey}. Skipping its forest plot.")
     # Return without plotting.
     return
-  # Create the forest figure sized by the comparison count.
-  figure, axis = plt.subplots(figsize=(9.0, 0.42 * numComparisons + 2.2))
+  # Define the condensed height of one comparison row in inches.
+  rowHeight = 0.26
+  # Resolve the total figure height from the rows plus the header and footer margins.
+  figureHeight = rowHeight * numComparisons + 1.9
+  # Create the forest axis plus a detached annotation axis placed outside of it.
+  figure, (axis, annotationAxis) = plt.subplots(
+    ncols=2,
+    figsize=(11.0, figureHeight),
+    gridspec_kw={"width_ratios": [2.6, 1.0], "wspace": 0.03}
+  )
   # Resolve the comparison positions on the y-axis.
   positions = numpy.arange(numComparisons)[::-1]
+  # Hide the frame and ticks of the annotation axis.
+  annotationAxis.set_axis_off()
+  # Constrain the annotation axis to a unit horizontal range.
+  annotationAxis.set_xlim(0.0, 1.0)
+  # Tighten the vertical limits of the forest axis to condense the height.
+  axis.set_ylim(-0.75, numComparisons - 0.25)
+  # Mirror the forest limits on the annotation axis to keep the rows aligned.
+  annotationAxis.set_ylim(axis.get_ylim())
+  # Initialize the list for the formatted tick labels.
+  tickLabels = []
+  # Initialize the ordered set of the matched context factor names.
+  contextKeys = []
   # Iterate over every comparison row with its position.
   for position, row in zip(positions, comparisonRows):
-    # Resolve the non-estimable flag of the comparison (too few shared seeds).
+    # Split the context string into individual key-value pairs.
+    contextParts = [part.strip() for part in str(row["Context"]).split("|") if (part.strip())]
+    # Initialize the list of the context values of the current row.
+    contextValues = []
+    # Iterate over every context key-value pair.
+    for part in contextParts:
+      # Split the pair into its key and its value.
+      key, _, value = part.partition("=")
+      # Register the context key once to build the footnote order.
+      if (key.strip() not in contextKeys):
+        # Append the newly seen context key.
+        contextKeys.append(key.strip())
+      # Append the context value to the compact label parts.
+      contextValues.append(value.strip())
+    # Construct the compact tick label with slash-separated context values.
+    compactLabel = "{} -> {} / {}".format(row["ValueA"], row["ValueB"], " / ".join(contextValues))
+    # Wrap the compact label so that it never dominates the left margin.
+    tickLabels.append(textwrap.fill(compactLabel, width=25))
+    # Resolve the non-estimable flag of the comparison.
     notEstimable = (not row.get("CIEstimable", True)) or (
-        numpy.isnan(float(row["DeltaCILower"])) or numpy.isnan(float(row["DeltaCIUpper"])))
+        numpy.isnan(float(row["DeltaCILower"])) or numpy.isnan(float(row["DeltaCIUpper"]))
+    )
     # Resolve the significance color of the comparison.
-    rowColor = "#7F7F7F" if (notEstimable) else (
-      "#55A868" if (row["DeltaCILower"] > 0.0) else ("#C44E52" if (row["DeltaCIUpper"] < 0.0) else "#4C72B0"))
+    if (notEstimable):
+      # Set the color to gray for non-estimable comparisons.
+      rowColor = "#7F7F7F"
+    elif (row["DeltaCILower"] > 0.0):
+      # Set the color to green for significantly positive comparisons.
+      rowColor = "#55A868"
+    elif (row["DeltaCIUpper"] < 0.0):
+      # Set the color to red for significantly negative comparisons.
+      rowColor = "#C44E52"
+    else:
+      # Set the color to blue for non-significant comparisons.
+      rowColor = "#4C72B0"
     # Draw the confidence interval whisker of the comparison.
     if (not notEstimable):
       # Draw the whisker only for estimable confidence intervals.
-      axis.plot([row["DeltaCILower"], row["DeltaCIUpper"]], [position, position],
-                color=rowColor, lw=2.0, alpha=0.9, solid_capstyle="round")
+      axis.plot(
+        [row["DeltaCILower"], row["DeltaCIUpper"]],
+        [position, position],
+        color=rowColor,
+        lw=1.8,
+        alpha=0.9,
+        solid_capstyle="round"
+      )
     # Draw the mean effect marker of the comparison.
-    axis.plot(row["MeanDelta"], position, "o", color=rowColor, markersize=6)
-    # Attach the effect annotation to the right of the whisker.
-    annotationText = ("{:+.4f} ({} seeds, no CI)".format(row["MeanDelta"], row["NumSeeds"])) \
-      if (notEstimable) else \
-      ("{:+.4f} [{:+.4f}, {:+.4f}] ({} seeds)".format(
-        row["MeanDelta"], row["DeltaCILower"], row["DeltaCIUpper"], row["NumSeeds"]))
-    # Place the annotation text of the current comparison.
-    axis.text(0.995, position, annotationText,
-              transform=axis.get_yaxis_transform(), ha="right", va="center", fontsize=7.5)
+    axis.plot(row["MeanDelta"], position, "o", color=rowColor, markersize=4.5)
+    # Attach the effect annotation to the detached right-hand column.
+    if (notEstimable):
+      # Format the text for non-estimable comparisons.
+      annotationText = "{:+.4f} ({} seeds, no CI)".format(row["MeanDelta"], row["NumSeeds"])
+    else:
+      # Format the text for estimable comparisons.
+      annotationText = "{:+.4f} [{:+.4f}, {:+.4f}] ({} seeds)".format(
+        row["MeanDelta"],
+        row["DeltaCILower"],
+        row["DeltaCIUpper"],
+        row["NumSeeds"]
+      )
+    # Place the annotation in the detached right-hand column outside the forest.
+    annotationAxis.text(
+      0.0,
+      position,
+      annotationText,
+      transform=annotationAxis.get_yaxis_transform(),
+      ha="left",
+      va="center",
+      fontsize=7.0,
+      clip_on=False
+    )
   # Draw the zero effect reference line.
-  axis.axvline(0.0, color="black", linestyle="--", lw=1.2, alpha=0.7)
-  # Configure the tick positions and labels.
+  axis.axvline(0.0, color="black", linestyle="--", lw=1.1, alpha=0.7)
+  # Configure the tick positions.
   axis.set_yticks(positions)
-  # Assign the comparison tick labels (the pair plus its matched context).
-  axis.set_yticklabels([
-    "{} -> {}   [{}]".format(row["ValueA"], row["ValueB"], row["Context"]) for row in comparisonRows],
-    fontsize=7.5)
-  # Set the axis labels and title.
-  axis.set_xlabel("Mean {} delta (B versus A)".format(metricKey))
-  axis.set_ylabel("Matched comparison")
-  axis.set_title("Ablation effect forest - {} (green: significantly positive, red: significantly negative, "
-                 "gray: no CI - too few shared seeds)".format(factorKey))
+  # Set the compact wrapped labels on the y-axis.
+  axis.set_yticklabels(tickLabels, fontsize=7.5)
+  # Reduce the tick padding to keep the condensed rows readable.
+  axis.tick_params(axis="y", length=0, pad=2)
+  # Set the x-axis label.
+  axis.set_xlabel("Mean {} delta (B versus A)".format(metricKey), fontsize=9)
+  # Set the y-axis label with a dagger referencing the footnote.
+  axis.set_ylabel("Matched comparison \u2020", fontsize=9)
+  # Compose the title of the forest.
+  titleText = (
+    "Ablation effect forest - {} (green: significantly positive, "
+    "red: significantly negative, gray: no CI - too few shared seeds)"
+  ).format(factorKey)
+  # Apply text wrapping to the title.
+  axis.set_title(textwrap.fill(titleText, width=100), pad=8.0)
   # Add a light grid for readability.
   axis.grid(True, axis="x", linestyle="--", alpha=0.6)
-  # Tighten the layout.
-  figure.tight_layout()
+  # Resolve the ordered context description of the footnote.
+  contextOrder = " / ".join(contextKeys) if (contextKeys) else "matched factors"
+  # Wrap the footnote text so that it stays inside the page width.
+  footnoteText = (
+    "\u2020 Notation: A -> B / {} ; the trailing values are the matched context "
+    "factors held fixed, listed in the order {}.".format(factorKey, contextOrder)
+  )
+  # Add the wrapped footnote below the forest.
+  figure.text(0.4, -0.015, footnoteText, ha="center", va="bottom", fontsize=9)
+  # Tighten the layout while reserving space for the footnote.
+  figure.tight_layout(rect=[0.0, 0.03, 1.0, 1.0])
   # Save the figure through the HMB helper.
   SaveMatplotlibFigure(
     os.path.join(str(outputDirectory), "AblationForest_{}".format(factorKey)),
