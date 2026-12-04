@@ -36,8 +36,14 @@ import csv
 import json
 # Import the logging module for the dual console-file study logger.
 import logging
+# Import the matplotlib module and select the non-interactive backend.
+import matplotlib
+# Import NumPy for numerical array operations.
+import numpy as np
 # Import the operating system module for filesystem operations.
 import os
+# Import the pandas library for ranking and prediction tables.
+import pandas as pd
 # Import the pickle module for evaluation-state persistence.
 import pickle
 # Import the system module for the console logging stream.
@@ -46,21 +52,14 @@ import sys
 import threading
 # Import the time module for phase timing.
 import time
+# Import PyTorch for model rebuilds and deterministic inference.
+import torch
 # Import the datetime module for study-folder timestamps.
 from datetime import datetime
 # Import the Path class for cross-platform filesystem paths.
 from pathlib import Path
 # Import the typing utilities for the persistence helper signatures.
 from typing import Any, Union
-
-# Import the matplotlib module and select the non-interactive backend.
-import matplotlib
-# Import NumPy for numerical array operations.
-import numpy as np
-# Import the pandas library for ranking and prediction tables.
-import pandas as pd
-# Import PyTorch for model rebuilds and deterministic inference.
-import torch
 
 matplotlib.use("Agg")
 # Import the plotting interface under its canonical alias.
@@ -646,9 +645,9 @@ def CompareClassifiers(nameA, correctA, nameB, correctB, yTrue=None, probabiliti
     "AccuracyDifference": accuracyDifference,
     "CohensD"           : effectSize,
     "AccuracyA"         : float(np.mean(np.asarray(list(correctA), dtype=np.float64))) if (
-        len(list(correctA)) > 0) else 0.0,
+      len(list(correctA)) > 0) else 0.0,
     "AccuracyB"         : float(np.mean(np.asarray(list(correctB), dtype=np.float64))) if (
-        len(list(correctB)) > 0) else 0.0,
+      len(list(correctB)) > 0) else 0.0,
   }
   # Run the optional Macro-F1 paired bootstrap when the full artifacts exist.
   if ((yTrue is not None) and (probabilitiesA is not None) and (probabilitiesB is not None)):
@@ -674,8 +673,8 @@ def CompareClassifiers(nameA, correctA, nameB, correctB, yTrue=None, probabiliti
       indices = generator.randint(0, sampleCount, size=sampleCount)
       # Compute the resampled Macro-F1 difference.
       bootDifferences[sampleIndex] = (
-          f1_score(labels[indices], predictionsA[indices], average="macro", zero_division=0) -
-          f1_score(labels[indices], predictionsB[indices], average="macro", zero_division=0))
+        f1_score(labels[indices], predictionsA[indices], average="macro", zero_division=0) -
+        f1_score(labels[indices], predictionsB[indices], average="macro", zero_division=0))
     # Resolve the two-sided percentile tail mass.
     tailMass = (1.0 - confidenceLevel) / 2.0
     # Store the Macro-F1 paired comparison into the record.
@@ -1027,7 +1026,7 @@ def PlotPrecisionRecallCurves(probabilities, yTrue, classNames, outputDirectory,
 
   Each class's legend entry reports its average precision (AP), the standard
   summary of the area under the precision-recall curve, complementing the
-  ROC view on the imbalanced HER2 classes.
+  ROC view on the underrepresented classes.
 
   Parameters:
     probabilities (numpy.ndarray): (N, K) class probability matrix.
@@ -2068,17 +2067,17 @@ class PhaseTimer:
 
 
 def WriteSplitInterpretation(
-    probabilities,
-    labels,
-    filenames,
-    classNames,
-    splitName,
-    experimentLabel,
-    outputFolder,
-    visualizationConfig=None,
-    statisticsConfig=None,
-    seed=123,
-    predictionOverride=None,
+  probabilities,
+  labels,
+  filenames,
+  classNames,
+  splitName,
+  experimentLabel,
+  outputFolder,
+  visualizationConfig=None,
+  statisticsConfig=None,
+  seed=123,
+  predictionOverride=None,
 ):
   """
   Export the complete interpretation bundle of one experiment split.
@@ -2461,6 +2460,8 @@ def ResolveZooProtocol(config, zooConfig):
   lossFunctions = config.get("LossFunction", "CrossEntropy")
   # Normalize a single loss name into a list.
   lossFunctions = [lossFunctions] if (isinstance(lossFunctions, str)) else list(lossFunctions)
+  # Resolve the dataset split settings from the optional DataSplit section.
+  dataSplitConfig = config.get("DataSplit", {}) or {}
   # Assemble the shared protocol with ModelZoo overrides taking precedence.
   protocol = {
     "OptimizerName"            : str(zooConfig.get("OptimizerName", None) or optimizers[0]),
@@ -2489,6 +2490,8 @@ def ResolveZooProtocol(config, zooConfig):
     "LambdaContrastive"        : float(config.get("LambdaContrastive", 0.1)),
     "UsePretrainedCustomModels": bool(config.get("UsePretrainedCustomModels", False)),
     "PretrainedModelName"      : str(config.get("PretrainedModelName", "vit_base_patch16_224")),
+    "SplitRatio"               : tuple(dataSplitConfig.get("Ratio", [0.8, 0.1, 0.1])),
+    "SplitSeed"                : int(dataSplitConfig.get("Seed", 1337)),
   }
   # Return the resolved shared protocol dictionary.
   return protocol
@@ -2798,6 +2801,8 @@ def RunIndividualModelExperiment(config, protocol, modelName, modelFolder, zooSe
       lambdaContrastive=protocol["LambdaContrastive"],
       usePretrainedCustomModels=protocol["UsePretrainedCustomModels"],
       pretrainedModelName=protocol["PretrainedModelName"],
+      splitRatio=protocol["SplitRatio"],
+      splitSeed=protocol["SplitSeed"],
     )
     # Close the training phase for the resource monitor.
     if (resourceMonitor is not None):
@@ -2826,6 +2831,8 @@ def RunIndividualModelExperiment(config, protocol, modelName, modelFolder, zooSe
       useStainJitter=protocol["UseStainJitter"],
       useBackgroundRemoval=protocol["UseBackgroundRemoval"],
       useColorDeconvolution=protocol["UseColorDeconvolution"],
+      splitRatio=protocol["SplitRatio"],
+      splitSeed=protocol["SplitSeed"],
     )
     # Mirror the pipeline's split fallbacks so the probability export always
     # has a validation and a test loader (validation falls back to test,
@@ -2892,7 +2899,7 @@ def RunIndividualModelExperiment(config, protocol, modelName, modelFolder, zooSe
       logger.info("Individual '{}': {} accuracy = {:.4f}, Macro-F1 = {:.4f}, ROC-AUC = {}.".format(
         modelName, splitName, splitReports[splitName]["Accuracy"], splitReports[splitName]["MacroF1"],
         "{:.4f}".format(splitReports[splitName]["RocAuc"]) if (
-            splitReports[splitName]["RocAuc"] is not None) else "n/a"))
+          splitReports[splitName]["RocAuc"] is not None) else "n/a"))
     # Close the evaluation phase for the resource monitor.
     if (resourceMonitor is not None):
       # End the named evaluation phase.

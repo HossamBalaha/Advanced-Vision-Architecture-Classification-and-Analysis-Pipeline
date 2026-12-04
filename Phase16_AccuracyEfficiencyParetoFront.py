@@ -35,21 +35,18 @@
 import argparse
 # Import the json module for the summary serialization.
 import json
-# Import the operating system module for filesystem paths.
-import os
-# Import the time module for the CPU latency measurement.
-import time
-# Import the pathlib module for filesystem paths.
-from pathlib import Path
-
 # Import the matplotlib plotting interface.
 import matplotlib.pyplot as plt
 # Import NumPy for numerical array operations.
 import numpy
+# Import the operating system module for filesystem paths.
+import os
 # Import the pandas library for tabular outputs.
 import pandas
 # Import the pandas library under the conventional alias.
 import pandas as pd
+# Import the time module for the CPU latency measurement.
+import time
 # Import PyTorch for the device resolution.
 import torch
 # Import the HMB efficiency profiling example.
@@ -62,6 +59,8 @@ from HMB.PlotsHelper import SaveMatplotlibFigure
 from HMB.PyTorchClassificationModelsZoo import BuildViTModel
 # Import the HMB console printer and configuration reader.
 from HMB.Utils import fprint, ReadProjectConfig
+# Import the pathlib module for filesystem paths.
+from pathlib import Path
 
 # Import the data pipeline of the main pipeline module.
 from Phase1_PyTorchPretrainedViTPipeline import PyTorchFolderBasedDataPipeline

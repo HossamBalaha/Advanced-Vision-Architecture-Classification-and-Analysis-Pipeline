@@ -151,6 +151,17 @@ Device: "cuda"
 # Pass a list of random seeds for multi-trial execution to ensure statistical significance.
 Seeds: [ 42, 43, 44, 45, 46 ]
 
+# --- Dataset Split Configuration ---
+# Settings of the automatic train/validation/test split applied when the dataset
+# root contains only class folders (no "train"/"val"/"test" subdirectories).
+# If the splits already exist, they are used directly and these keys are ignored.
+# The whole section is optional: omit it to keep the defaults below.
+DataSplit:
+  # Train/validation/test ratio of the automatic split (must sum to 1.0).
+  Ratio: [ 0.8, 0.1, 0.1 ]
+  # Random seed of the automatic split (controls which images land in each split).
+  Seed: 1337
+
 
 # --- Topological Wasserstein Loss Hyperparameters ---
 # Note: Topological Wasserstein Loss parameters (UseTopoWassersteinLoss, Epsilon,

@@ -1,6 +1,6 @@
 # Advanced Vision Architecture Classification and Analysis Pipeline - Architecture
 
-This document maps the architecture of the Advanced Vision Architecture Classification and Analysis Pipeline: 
+This document maps the architecture of the Advanced Vision Architecture Classification and Analysis Pipeline:
 the design principles every phase follows, the inventory of
 the phase scripts, the artifact flow between them, the configuration model, and the repository file layout. The
 execution sequence itself lives in `Commands.md`, and the per-phase behavior details live in `README.md`.

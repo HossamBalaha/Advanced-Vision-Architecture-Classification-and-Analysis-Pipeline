@@ -24,15 +24,12 @@ import argparse
 import ast
 # Import the json module for the summary serialization.
 import json
-# Import the operating system module for filesystem paths.
-import os
-# Import the pathlib module for filesystem paths.
-from pathlib import Path
-
 # Import the matplotlib plotting interface.
 import matplotlib.pyplot as plt
 # Import NumPy for numerical array operations.
 import numpy
+# Import the operating system module for filesystem paths.
+import os
 # Import the pandas library for tabular outputs.
 import pandas
 # Import the pandas library under the conventional alias.
@@ -45,6 +42,8 @@ from HMB.PlotsHelper import SaveMatplotlibFigure
 from HMB.StatisticalAnalysisHelper import PlotMetrics
 # Import the HMB console printer and configuration reader.
 from HMB.Utils import fprint, ReadProjectConfig
+# Import the pathlib module for filesystem paths.
+from pathlib import Path
 # Import the scikit-learn metrics under the conventional alias.
 from sklearn import metrics as sklearnMetrics
 
@@ -527,7 +526,7 @@ if (__name__ == "__main__"):
       continue
     # Skip directories that are not seed-run folders carrying the split folders.
     if ((not (seedDir / tuningSplitName.lower().capitalize()).is_dir())
-        or (not (seedDir / splitName.lower().capitalize()).is_dir())):
+      or (not (seedDir / splitName.lower().capitalize()).is_dir())):
       # Continue silently to the next directory (not a seed run folder).
       continue
     # Define the path to the tuning split predictions of the seed.
@@ -582,10 +581,10 @@ if (__name__ == "__main__"):
     bootstrapDistributions[seedDir.name] = deltaValues.tolist()
     # Compute the confidence bounds of the improvement distribution.
     deltaLower = float(numpy.percentile(deltaValues, 100 * alphaLevel / 2)) if (deltaValues.size > 1) else (
-        targetTunedScore - targetBaselineScore)
+      targetTunedScore - targetBaselineScore)
     # Compute the upper confidence bound of the improvement.
     deltaUpper = float(numpy.percentile(deltaValues, 100 * (1 - alphaLevel / 2))) if (deltaValues.size > 1) else (
-        targetTunedScore - targetBaselineScore)
+      targetTunedScore - targetBaselineScore)
     # Append the per-seed comparison row.
     comparisonRows.append({
       "Seed"                : seedDir.name,

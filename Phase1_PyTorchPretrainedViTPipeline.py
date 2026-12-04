@@ -1,9 +1,8 @@
 import argparse  # Import the argparse module for command-line interface.
 import csv  # Import the csv module for writing CSV files.
+import cv2  # Import the OpenCV module for image processing.
 import gc  # Import the gc module for garbage collection.
 import json  # Import the json module for data serialization.
-
-import cv2  # Import the OpenCV module for image processing.
 import matplotlib.pyplot as plt  # Import the pyplot module from matplotlib.
 import tifffile  # Import the tifffile module for reading TIFF images.
 import torch.nn  # Import the neural network module from torch.
@@ -41,9 +40,9 @@ torch.backends.cudnn.benchmark = True
 
 
 def PlotClassHistograms(
-    dataLoaders: Dict[str, DataLoader],
-    classNames: List[str],
-    outputDir: str = "Results",
+  dataLoaders: Dict[str, DataLoader],
+  classNames: List[str],
+  outputDir: str = "Results",
 ) -> None:
   # Initialize the dictionary for class counts.
   classCounts = {}
@@ -203,13 +202,13 @@ class GenericImageDataset(Dataset):
 
   # Initialize the generic image dataset loader.
   def __init__(
-      self,
-      rootDir: str,
-      split: str,
-      transform: transforms.Compose,
-      imageSize: int,
-      useBackgroundRemoval: bool = False,
-      useColorDeconvolution: bool = False,
+    self,
+    rootDir: str,
+    split: str,
+    transform: transforms.Compose,
+    imageSize: int,
+    useBackgroundRemoval: bool = False,
+    useColorDeconvolution: bool = False,
   ) -> None:
     # Call the parent class constructor.
     super().__init__()
@@ -358,15 +357,17 @@ class PyTorchFolderBasedDataPipeline:
 
   # Initialize the data pipeline.
   def __init__(
-      self,
-      dataDir: str,
-      batchSize: int = 32,
-      imageSize: int = 224,
-      numWorkers: int = 1,
-      useAugmentation: bool = True,
-      useStainJitter: bool = False,
-      useBackgroundRemoval: bool = False,
-      useColorDeconvolution: bool = False,
+    self,
+    dataDir: str,
+    batchSize: int = 32,
+    imageSize: int = 224,
+    numWorkers: int = 1,
+    useAugmentation: bool = True,
+    useStainJitter: bool = False,
+    useBackgroundRemoval: bool = False,
+    useColorDeconvolution: bool = False,
+    splitRatio: Optional[tuple] = (0.8, 0.1, 0.1),
+    splitSeed: int = 1337,
   ) -> None:
     # Store the root data directory.
     self.dataDir = Path(dataDir)
@@ -378,6 +379,10 @@ class PyTorchFolderBasedDataPipeline:
     self.numWorkers = numWorkers
     # Store the augmentation flag.
     self.useAugmentation = useAugmentation
+    # Store the train/validation/test split ratio.
+    self.splitRatio = splitRatio
+    # Store the random seed used for the automatic dataset split.
+    self.splitSeed = splitSeed
     # Store stain jitter flag.
     self.useStainJitter = useStainJitter
     # Store background removal flag.
@@ -427,8 +432,11 @@ class PyTorchFolderBasedDataPipeline:
       splitOutputDir = rootParent / "SplitDataset"
       # Check if the split directory does not exist.
       if (not splitOutputDir.exists()):
+        # Print the configured split settings for reproducibility.
+        fprint(f"Splitting dataset with ratio {tuple(self.splitRatio)} and seed {self.splitSeed}.")
         # Use splitfolders to create the train/val/test subsets.
-        splitfolders.ratio(input=str(rootPath), output=str(splitOutputDir), seed=1337, ratio=(0.8, 0.1, 0.1))
+        splitfolders.ratio(input=str(rootPath), output=str(splitOutputDir), seed=self.splitSeed,
+                           ratio=tuple(self.splitRatio))
       # Return the new split directory path.
       return splitOutputDir
     else:
@@ -487,7 +495,7 @@ class PyTorchFolderBasedDataPipeline:
       transforms.RandomHorizontalFlip(),
       # Apply random vertical flipping.
       transforms.RandomVerticalFlip(),
-      # Apply random rotation for histopathology invariance.
+      # Apply random rotation for domain-invariant augmentation.
       transforms.RandomRotation(360),
     ]
     if (self.useStainJitter):
@@ -509,9 +517,9 @@ class PyTorchFolderBasedDataPipeline:
 
   # Build the PyTorch DataLoader pipeline for a specific split.
   def _buildPipeline(
-      self,
-      split: str,
-      isTraining: bool,
+    self,
+    split: str,
+    isTraining: bool,
   ) -> Optional[DataLoader]:
     # Determine the target split directory.
     splitDir = self.rootPath / split
@@ -535,7 +543,7 @@ class PyTorchFolderBasedDataPipeline:
     sampler = None
     # Check if training and weights exist.
     if (isTraining and hasattr(dataset, "weights") and len(dataset.weights) > 0):
-      # Use WeightedRandomSampler for imbalanced histopathology data.
+      # Use WeightedRandomSampler for imbalanced class distributions.
       sampler = WeightedRandomSampler(
         weights=dataset.weights,
         num_samples=len(dataset.weights),
@@ -563,7 +571,7 @@ class PyTorchFolderBasedDataPipeline:
       if (isinstance(attributeValue, DataLoader)):
         # Shut down the iterator of the data loader to stop its persistent worker processes.
         if (hasattr(attributeValue, "_iterator") and (attributeValue._iterator is not None) and hasattr(
-            attributeValue._iterator, "_shutdown_workers")):
+          attributeValue._iterator, "_shutdown_workers")):
           # Request the iterator to shut down its worker processes while the interpreter is still alive.
           attributeValue._iterator._shutdown_workers()
           # Discard the reference to the shut-down iterator from the data loader.
@@ -575,8 +583,8 @@ class PyTorchFolderBasedDataPipeline:
 
 
 def AdaptModelInputChannels(
-    model: torch.nn.Module,
-    targetChannels: int,
+  model: torch.nn.Module,
+  targetChannels: int,
 ) -> torch.nn.Module:
   '''
   Finds the first Conv2D layer in the model and adapts its weights to accept "targetChannels".
@@ -678,36 +686,36 @@ def AdaptModelInputChannels(
 
 
 def CreateFitViTModel(
-    trainLoader: DataLoader,
-    valLoader: DataLoader,
-    modelName: str,
-    numClasses: int,
-    numEpochs: int = 50,
-    learningRate: float = 1e-4,
-    device: str = "cuda",
-    outputDir: str = "Results",
-    patience: int = 10,
-    imageSize: int = 224,
-    optimizerName: str = "Adam",
-    useAmp: bool = False,
-    accumulationSteps: int = 1,
-    useEma: bool = False,
-    useMixup: bool = False,
-    mixupAlpha: float = 0.2,
-    cutmixAlpha: float = 1.0,
-    lossFunction: str = "CrossEntropy",
-    labelSmoothing: float = 0.0,
-    schedulerName: str = "None",
-    judgeBy: str = "val_accuracy",
-    saveEvery: Optional[int] = None,
-    maxGradNorm: Optional[float] = None,
-    resumeFromCheckpoint: bool = False,
-    useTopoWassersteinLoss: bool = True,
-    epsilon: float = 0.1,
-    lambdaTopo: float = 0.1,
-    lambdaContrastive: float = 0.1,
-    usePretrainedCustomModels: bool = False,
-    pretrainedModelName: str = "vit_base_patch16_224",
+  trainLoader: DataLoader,
+  valLoader: DataLoader,
+  modelName: str,
+  numClasses: int,
+  numEpochs: int = 50,
+  learningRate: float = 1e-4,
+  device: str = "cuda",
+  outputDir: str = "Results",
+  patience: int = 10,
+  imageSize: int = 224,
+  optimizerName: str = "Adam",
+  useAmp: bool = False,
+  accumulationSteps: int = 1,
+  useEma: bool = False,
+  useMixup: bool = False,
+  mixupAlpha: float = 0.2,
+  cutmixAlpha: float = 1.0,
+  lossFunction: str = "CrossEntropy",
+  labelSmoothing: float = 0.0,
+  schedulerName: str = "None",
+  judgeBy: str = "val_accuracy",
+  saveEvery: Optional[int] = None,
+  maxGradNorm: Optional[float] = None,
+  resumeFromCheckpoint: bool = False,
+  useTopoWassersteinLoss: bool = True,
+  epsilon: float = 0.1,
+  lambdaTopo: float = 0.1,
+  lambdaContrastive: float = 0.1,
+  usePretrainedCustomModels: bool = False,
+  pretrainedModelName: str = "vit_base_patch16_224",
 ) -> Tuple[torch.nn.Module, Dict[str, List[float]], Any, Dict[str, Any]]:
   # Determine effective image size based on model.
   effectiveImageSize = imageSize
@@ -833,15 +841,15 @@ def CreateFitViTModel(
 
 
 def EvaluateModel(
-    model: torch.nn.Module,
-    dataLoader: DataLoader,
-    outputDir: str = "Results",
-    savePlots: bool = True,
-    classNames: Optional[List[str]] = None,
-    prefix: str = "Test",
-    device: str = "cuda",
-    numClasses: int = 3,
-    secondaryModel: Any = None,
+  model: torch.nn.Module,
+  dataLoader: DataLoader,
+  outputDir: str = "Results",
+  savePlots: bool = True,
+  classNames: Optional[List[str]] = None,
+  prefix: str = "Test",
+  device: str = "cuda",
+  numClasses: int = 3,
+  secondaryModel: Any = None,
 ) -> Dict[str, Union[float, numpy.ndarray, str]]:
   # Print the evaluation start message.
   fprint(f"Starting evaluation: savePlots={savePlots} | outputDir={outputDir} | prefix={prefix}")
@@ -1022,35 +1030,37 @@ def EvaluateModel(
 
 
 def RunCompletePipeline(
-    dataDir: str,
-    outputDir: str = "Results",
-    modelName: str = "StandardViT",
-    numEpochs: int = 50,
-    batchSize: int = 16,
-    imageSize: int = 224,
-    learningRate: float = 1e-4,
-    devicePref: Optional[str] = "auto",
-    patience: int = 10,
-    optimizerName: str = "Adam",
-    useAmp: bool = False,
-    accumulationSteps: int = 1,
-    useEma: bool = False,
-    useMixup: bool = False,
-    mixupAlpha: float = 0.2,
-    cutmixAlpha: float = 1.0,
-    lossFunction: str = "CrossEntropy",
-    labelSmoothing: float = 0.0,
-    schedulerName: str = "None",
-    useAugmentation: bool = True,
-    useStainJitter: bool = False,
-    useBackgroundRemoval: bool = False,
-    useColorDeconvolution: bool = False,
-    useTopoWassersteinLoss: bool = True,
-    epsilon: float = 0.1,
-    lambdaTopo: float = 0.1,
-    lambdaContrastive: float = 0.1,
-    usePretrainedCustomModels: bool = False,
-    pretrainedModelName: str = "vit_base_patch16_224",
+  dataDir: str,
+  outputDir: str = "Results",
+  modelName: str = "StandardViT",
+  numEpochs: int = 50,
+  batchSize: int = 16,
+  imageSize: int = 224,
+  learningRate: float = 1e-4,
+  devicePref: Optional[str] = "auto",
+  patience: int = 10,
+  optimizerName: str = "Adam",
+  useAmp: bool = False,
+  accumulationSteps: int = 1,
+  useEma: bool = False,
+  useMixup: bool = False,
+  mixupAlpha: float = 0.2,
+  cutmixAlpha: float = 1.0,
+  lossFunction: str = "CrossEntropy",
+  labelSmoothing: float = 0.0,
+  schedulerName: str = "None",
+  useAugmentation: bool = True,
+  useStainJitter: bool = False,
+  useBackgroundRemoval: bool = False,
+  useColorDeconvolution: bool = False,
+  useTopoWassersteinLoss: bool = True,
+  epsilon: float = 0.1,
+  lambdaTopo: float = 0.1,
+  lambdaContrastive: float = 0.1,
+  usePretrainedCustomModels: bool = False,
+  pretrainedModelName: str = "vit_base_patch16_224",
+  splitRatio: Optional[tuple] = (0.8, 0.1, 0.1),
+  splitSeed: int = 1337,
 ) -> Dict[str, Any]:
   # Print the pipeline initialization message.
   fprint("Starting Advanced Vision Architecture Classification and Analysis Pipeline")
@@ -1087,6 +1097,8 @@ def RunCompletePipeline(
     useStainJitter=useStainJitter,
     useBackgroundRemoval=useBackgroundRemoval,
     useColorDeconvolution=useColorDeconvolution,
+    splitRatio=splitRatio,
+    splitSeed=splitSeed,
   )
   # Print the data loaders ready message.
   fprint("Data loaders ready.")
@@ -1198,8 +1210,8 @@ def RunCompletePipeline(
 
   # Evaluate the model on available splits and collect metrics.
   for loader, prefix in zip(
-      [pipeline.test, pipeline.val, pipeline.train],
-      ["Test", "Val", "Train"],
+    [pipeline.test, pipeline.val, pipeline.train],
+    ["Test", "Val", "Train"],
   ):
     # Check if the loader is not None.
     if (loader is not None):
@@ -1273,6 +1285,12 @@ if (__name__ == "__main__"):
   maxGradNorm = config.get("MaxGradNorm", None)
   # Extract the resume from checkpoint flag from the configuration.
   resumeFromCheckpoint = config.get("ResumeFromCheckpoint", False)
+  # Extract the dataset split settings from the optional DataSplit section.
+  dataSplitConfig = config.get("DataSplit", {}) or {}
+  # Extract the train/validation/test ratio list from the configuration.
+  splitRatio = tuple(dataSplitConfig.get("Ratio", [0.8, 0.1, 0.1]))
+  # Extract the random seed used for the automatic dataset split.
+  splitSeed = int(dataSplitConfig.get("Seed", 1337))
   # Ensure the model names variable is a list for iteration.
   if (isinstance(modelNames, str)):
     # Convert a single string to a list.
@@ -1289,6 +1307,8 @@ if (__name__ == "__main__"):
   if (isinstance(seeds, int)):
     # Convert a single integer seed to a list.
     seeds = [seeds]
+  # Initialize the last data pipeline reference for the shutdown logic.
+  lastPipeline = None
   # Loop through all combinations of models, optimizers, loss functions, and seeds.
   for modelName in modelNames:
     # Iterate over each optimizer in the configured list.
@@ -1324,7 +1344,7 @@ if (__name__ == "__main__"):
           # Start the try block for experiment execution.
           try:
             # Execute the complete pipeline with parsed configuration parameters.
-            RunCompletePipeline(
+            lastPipeline = RunCompletePipeline(
               dataDir=config.get("DataDir", "./data"),
               outputDir=currentOutputDir,
               modelName=modelName,
@@ -1354,6 +1374,8 @@ if (__name__ == "__main__"):
               lambdaContrastive=config.get("LambdaContrastive", 0.1),
               usePretrainedCustomModels=usePretrainedCustomModels,
               pretrainedModelName=pretrainedModelName,
+              splitRatio=splitRatio,
+              splitSeed=splitSeed,
             )
             # Create a copy of the configuration for saving.
             configCopy = config.copy()
@@ -1388,5 +1410,7 @@ if (__name__ == "__main__"):
   fprint("\n" + "=" * 60)
   # Print the completion message.
   fprint("All experiments completed.")
-  # Shut down the data pipeline to stop its persistent workers before the interpreter exits.
-  pipeline.Shutdown()
+  # Shut down the last data pipeline to stop its persistent workers before the interpreter exits.
+  if (lastPipeline is not None):
+    # Shut down the last active data pipeline.
+    lastPipeline.Shutdown()

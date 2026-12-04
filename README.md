@@ -67,8 +67,8 @@
 
 ## Introduction
 
-This repository provides a robust, production-grade PyTorch pipeline for image classification utilizing advanced vision 
-architectures, including Vision Transformers (ViT), hybrid classical-quantum networks, 
+This repository provides a robust, production-grade PyTorch pipeline for image classification utilizing advanced vision
+architectures, including Vision Transformers (ViT), hybrid classical-quantum networks,
 and other state-of-the-art architectures, including
 Kolmogorov-Arnold Networks (KANs), Neural Ordinary Differential Equations (Neural ODEs), Spiking Neural Networks (SNNs),
 Hypernetworks, Liquid State Space Vision Transformers (LiquidSSM-ViT), Test-Time Evolving Transformers (TTT-ViT), Tensor
@@ -242,8 +242,9 @@ Dataset/
 ```
 
 Upon execution, the code detects the absence of `train`, `val`, and `test` directories and automatically partitions the
-data (80% training, 10% validation, 10% testing) using the `split-folders` library. If the splits already exist, they
-are utilized directly.
+data using the `split-folders` library with the ratio and seed configured under the optional `DataSplit` section of
+`config.pytorch.yaml` (80% training, 10% validation, 10% testing with seed 1337 by default). If the splits already
+exist, they are utilized directly.
 
 ## Configuration Guide
 
@@ -334,6 +335,9 @@ Seeds: [ 42, 43, 44, 45, 46 ]
 - `Epsilon`, `LambdaTopo`, `LambdaContrastive`: Hyperparameters controlling the entropic regularization and weighting
   factors for the topological spatial penalty and contrastive loss.
 - `Seeds`: A list of random seeds to ensure statistical significance through multi-trial execution.
+- `DataSplit`: The optional knobs of the automatic train/validation/test split - the split ratio (`Ratio`, defaulting
+  to `[0.8, 0.1, 0.1]`) and the split seed (`Seed`, defaulting to `1337`). The section is ignored whenever the
+  dataset already provides `train`/`val`/`test` folders, and the whole section can be omitted to keep the defaults.
 - `UsePretrainedCustomModels`: Enables partial ImageNet weight transfer for custom from-scratch architectures (e.g.,
   KAN, Neural ODE, Spiking).
 - `PretrainedModelName`: Specifies the `timm` model name (e.g., `vit_base_patch16_224`) to use as the source for
@@ -1125,20 +1129,16 @@ visualizations separated by method.
 **How to Use:**
 
 1. Ensure you have a trained model checkpoint and a properly organized dataset.
-2. Open `Phase3A_PyTorchPretrainedViTXAI.py` and update the following variables in the `if __name__ == "__main__":`
-   block:
-    - `datasetPath`: The absolute path to your dataset directory.
-    - `modelCheckpointPath`: The absolute path to your trained `.pt` model weights.
-    - `outputDir`: The desired directory for saving the XAI visualizations.
-    - `modelName` and `numClasses`: The architecture name and number of classes for your specific model.
-    - `classNamesMapping`: A dictionary mapping integer class indices to their respective CamelCase string names (e.g.,
-      `{0: "Healthy", 1: "Tumor"}`).
+2. Every setting of the XAI run comes from `config.pytorch.yaml` (the same file as the main pipeline): `DataDir`
+   (the dataset root), `OutputDir` (locates the experiment folders), `TargetSplit` (the analyzed split), and
+   `MaxImagesPerClass` (the per-class sample limit). The class names and the checkpoint are resolved automatically
+   from the dataset folders and the experiment results, so no variables need to be edited inside the script.
 3. Execute the script from your terminal:
    ```bash
-   python Phase3A_PyTorchPretrainedViTXAI.py
+   python Phase3A_PyTorchPretrainedViTXAI.py --config config.pytorch.yaml
    ```
-4. The script will automatically load the model, sample up to 25 images per class from the specified split, and generate
-   comprehensive CAM overlays for all supported methods.
+4. The script will automatically load the model, sample up to `MaxImagesPerClass` images per class from the specified
+   split, and generate comprehensive CAM overlays for all supported methods.
 
 #### 2. `Phase3B_AdvancedXAIOnDataset.py` (Side-by-Side Visual Comparison)
 
@@ -1154,14 +1154,14 @@ method-to-method comparison is required.
 **How to Use:**
 
 1. Ensure you have a trained model checkpoint and a properly organized dataset.
-2. Open `Phase3B_AdvancedXAIOnDataset.py` and update the following variables in the `if __name__ == "__main__":` block:
-    - `datasetPath`, `modelCheckpointPath`, `outputDir`, `modelName`, `numClasses`, and `effectiveImageSize`.
-    - `classNamesMapping`: A dictionary mapping integer class indices to their respective CamelCase string names.
-    - `methods`: A list of specific XAI methods you want to include in the side-by-side comparison (e.g.,
-      `["integratedgradients", "smoothgrad", "vitgradcam"]`).
+2. Every setting of the XAI run comes from `config.pytorch.yaml` (the same file as the main pipeline): `DataDir`
+   (the dataset root), `OutputDir` (locates the experiment folders), `TargetSplit` (the analyzed split),
+   `MaxImagesPerClass` (the per-class sample limit), and `ImageSize` (the effective input size). The class names,
+   the checkpoint, and the selected methods are resolved automatically from the dataset folders and the experiment
+   results, so no variables need to be edited inside the script.
 3. Execute the script from your terminal:
    ```bash
-   python Phase3B_AdvancedXAIOnDataset.py
+   python Phase3B_AdvancedXAIOnDataset.py --config config.pytorch.yaml
    ```
 4. The script will automatically load the model, sample images per class, and save high-resolution `.png` and `.pdf`
    figures containing the original image and all selected XAI overlays side-by-side.
@@ -1187,9 +1187,9 @@ from Phase1_PyTorchPretrainedViTPipeline import StandardViT
 
 # Define the inference function for making predictions on a single image.
 def RunInference(
-    modelPath: str,
-    imagePath: str,
-    numClasses: int,
+  modelPath: str,
+  imagePath: str,
+  numClasses: int,
 ) -> None:
   # Load the saved model weights from the specified file path.
   modelStateDict = torch.load(modelPath, map_location="cpu")

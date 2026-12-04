@@ -29,13 +29,10 @@
 import argparse
 # Import the logging module for fusion-mechanism diagnostics.
 import logging
-# Import the operating system module for filesystem operations.
-import os
-# Import the pathlib module for filesystem paths.
-from pathlib import Path
-
 # Import NumPy for numerical array operations.
 import numpy as np
+# Import the operating system module for filesystem operations.
+import os
 # Import the pandas library for comparison and prediction tables.
 import pandas as pd
 # Import PyTorch for the SE attention gate training.
@@ -48,6 +45,8 @@ import torch.nn.functional as F
 from HMB.Initializations import IgnoreWarnings, UpdateMatplotlibSettings
 # Import the HMB console printer and configuration reader.
 from HMB.Utils import fprint, ReadProjectConfig
+# Import the pathlib module for filesystem paths.
+from pathlib import Path
 # Import the scikit-learn metric helpers used during mechanism fitting.
 from sklearn.metrics import accuracy_score, f1_score, roc_auc_score
 

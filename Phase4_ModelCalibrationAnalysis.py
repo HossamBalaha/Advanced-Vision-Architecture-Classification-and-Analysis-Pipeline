@@ -1,6 +1,4 @@
 import argparse
-from pathlib import Path
-
 import numpy
 import pandas as pd
 import torch
@@ -9,6 +7,7 @@ from HMB.PerformanceMetrics import ComputeECEPlotReliability
 from HMB.PyTorchClassificationModelsZoo import BuildViTModel
 from HMB.PyTorchHelper import LoadModel
 from HMB.Utils import fprint, ReadProjectConfig
+from pathlib import Path
 
 from Phase1_PyTorchPretrainedViTPipeline import PyTorchFolderBasedDataPipeline
 

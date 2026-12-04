@@ -1,40 +1,39 @@
 import argparse
-import traceback
-from pathlib import Path
-from typing import Dict, List
-
 import matplotlib.gridspec as gridspec
 import matplotlib.pyplot as plt
 import pandas as pd
 import torch
+import traceback
 from HMB.ExplainabilityHelper import CAMExplainerPyTorch
 from HMB.Initializations import IMAGE_SUFFIXES, UpdateMatplotlibSettings, IgnoreWarnings
 from HMB.PyTorchHelper import LoadModel
 from HMB.Utils import fprint, ReadProjectConfig
 from PIL import Image
 from mpl_toolkits.axes_grid1 import make_axes_locatable
+from pathlib import Path
 from torchvision import transforms
+from typing import Dict, List
 
 from Phase1_PyTorchPretrainedViTPipeline import BuildViTModel
 
 
 def RunAdvancedXaiOnDataset(
-    model: torch.nn.Module,
-    datasetPath: str,
-    splitName: str,
-    outputDirectory: str,
-    classNames: Dict[int, str],
-    imageSize: int = 224,
-    maxImagesPerClass=25,
-    methods: List[str] = [
-      "integratedgradients",
-      "smoothgrad",
-      "rise",
-      "featureablation",
-      "vitgradcam",
-      "vitxgradcam",
-      "viteigencam",
-    ]
+  model: torch.nn.Module,
+  datasetPath: str,
+  splitName: str,
+  outputDirectory: str,
+  classNames: Dict[int, str],
+  imageSize: int = 224,
+  maxImagesPerClass=25,
+  methods: List[str] = [
+    "integratedgradients",
+    "smoothgrad",
+    "rise",
+    "featureablation",
+    "vitgradcam",
+    "vitxgradcam",
+    "viteigencam",
+  ]
 ) -> None:
   '''
   Runs advanced XAI methods on a dataset split and generates a combined figure.

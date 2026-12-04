@@ -1,10 +1,9 @@
 import argparse  # Import the argparse module for command-line interface.
 import json  # Import the json module for reading evaluation metrics.
-from pathlib import Path  # Import the Path class for object-oriented filesystem paths.
-
 import pandas  # Import the pandas module for data manipulation.
 # Import required HMB utility functions.
 from HMB.Utils import fprint, ReadProjectConfig
+from pathlib import Path  # Import the Path class for object-oriented filesystem paths.
 
 
 # Define the function to aggregate results from multiple trials.

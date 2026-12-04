@@ -1,6 +1,4 @@
 import argparse
-from pathlib import Path
-
 import pandas as pd
 import torch
 from HMB.ExplainabilityHelper import CAMExplainerPyTorch
@@ -8,17 +6,18 @@ from HMB.Initializations import IMAGE_SUFFIXES, UpdateMatplotlibSettings, Ignore
 from HMB.PyTorchClassificationModelsZoo import BuildViTModel
 from HMB.PyTorchHelper import LoadModel
 from HMB.Utils import fprint, ReadProjectConfig
+from pathlib import Path
 
 
 # Define the function to run PyTorch CAM explainability on a dataset split using a timm model.
 def RunTimmCamExplainabilityOnDataset(
-    timmModel,
-    datasetPath,
-    splitName,
-    outputDirectory,
-    classNames,
-    imageSize=224,
-    maxImagesPerClass=25,
+  timmModel,
+  datasetPath,
+  splitName,
+  outputDirectory,
+  classNames,
+  imageSize=224,
+  maxImagesPerClass=25,
 ):
   # Define the list of available CAM techniques from the HMB package.
   availableCamMethods = [

@@ -3,6 +3,47 @@
 All notable changes to this project are documented in this file. The format follows a simplified
 [Keep a Changelog](https://keepachangelog.com/) convention: newest entries first, one section per release.
 
+## [2026-12-04] - Dataset Split Configuration, Domain-Neutral Wording, and a Shutdown Guard
+
+This release makes the automatic dataset split fully configuration-driven, removes the last dataset-domain-specific
+wording from the codebase, and fixes a latent shutdown crash in the main pipeline - keeping the pipeline equally usable
+for any image-classification dataset and project without adding any new phase.
+
+### Added
+
+- **Dataset Split Configuration (`DataSplit` section)**:
+    - `DataSplit.Ratio` and `DataSplit.Seed` in `config.pytorch.yaml` now control the automatic train/validation/test
+      split (defaults: `[0.8, 0.1, 0.1]` and `1337`, exactly the previously hardcoded values).
+    - The settings are threaded through `Phase1_PyTorchPretrainedViTPipeline.py` (`PyTorchFolderBasedDataPipeline` and
+      `RunCompletePipeline`) and through the shared protocol of `AltPhase1_ModelZooIndividualExperiments.py`, so the
+      main grid and the model-zoo study always split identically.
+    - The section is ignored whenever the dataset already provides `train`/`val`/`test` folders, and the whole section
+      can be omitted to keep the defaults.
+
+### Changed
+
+- **Domain-Neutral Wording**:
+    - Generalized the one remaining HER2-specific docstring of the zoo precision-recall plotting helper to refer to
+      "the underrepresented classes" instead of a specific dataset.
+    - Renamed two histopathology-specific inline comments of the main pipeline ("histopathology invariance",
+      "imbalanced histopathology data") to domain-neutral phrasing ("domain-invariant augmentation", "imbalanced class
+      distributions"); behavior is untouched.
+
+### Fixed
+
+- **Main-Pipeline Shutdown Guard (`Phase1_PyTorchPretrainedViTPipeline.py`)**:
+    - The final `pipeline.Shutdown()` call referenced a loop-local variable that is undefined whenever the experiment
+      grid is empty or every run fails; it now tracks the last created pipeline in a dedicated variable and shuts it
+      down only when one exists, removing the latent `NameError`.
+
+### Documentation
+
+- **README.md**:
+    - Documented the new `DataSplit` section in the Dataset Organization section and the Key Configuration Parameters
+      list.
+    - Corrected the Phase3A/Phase3B usage instructions: both XAI scripts are configuration-driven through
+      `config.pytorch.yaml` (no variables need to be edited inside the scripts), matching the actual code.
+
 ## [2026-12-03] - Ablation Forest Plot Readability and Layout Enhancements
 
 This release significantly improves the readability, compactness, and layout of the ablation effect forest plots

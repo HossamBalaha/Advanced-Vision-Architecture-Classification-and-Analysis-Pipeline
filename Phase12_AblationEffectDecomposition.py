@@ -97,7 +97,7 @@ def CollectMatchedComparisons(recordsFrame, factorKey, metricKey, otherFactorKey
           metricB = recordsB.loc[recordsB["RunName"].astype(str) == runName, metricKey]
           # Skip the run when either metric value is missing.
           if ((len(metricA) == 0) or (len(metricB) == 0)
-              or (pandas.isna(metricA.iloc[0])) or (pandas.isna(metricB.iloc[0]))):
+            or (pandas.isna(metricA.iloc[0])) or (pandas.isna(metricB.iloc[0]))):
             # Continue to the next shared run.
             continue
           # Append the paired metric values of the run.
@@ -219,7 +219,7 @@ def PlotEffectForest(comparisonRows, factorKey, metricKey, outputDirectory, dpi)
     tickLabels.append(textwrap.fill(compactLabel, width=25))
     # Resolve the non-estimable flag of the comparison.
     notEstimable = (not row.get("CIEstimable", True)) or (
-        numpy.isnan(float(row["DeltaCILower"])) or numpy.isnan(float(row["DeltaCIUpper"]))
+      numpy.isnan(float(row["DeltaCILower"])) or numpy.isnan(float(row["DeltaCIUpper"]))
     )
     # Resolve the significance color of the comparison.
     if (notEstimable):

@@ -1,10 +1,9 @@
 import argparse  # Import the argparse module for command-line interface.
 import json  # Import operating system and JSON support.
 import os
-from pathlib import Path  # Import Path for filesystem paths.
-
 # Import required HMB utility functions.
 from HMB.Utils import ConvertToCamelCase, AppendOrCreateNewCSV, fprint, ReadProjectConfig
+from pathlib import Path  # Import Path for filesystem paths.
 
 
 # Collects validation and test results from experiment folders into CSV files.

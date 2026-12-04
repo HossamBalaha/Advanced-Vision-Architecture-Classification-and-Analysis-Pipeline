@@ -1,5 +1,3 @@
-from pathlib import Path
-
 import argparse
 import numpy
 import pandas
@@ -11,6 +9,7 @@ from HMB.Initializations import IgnoreWarnings, UpdateMatplotlibSettings
 from HMB.PyTorchClassificationModelsZoo import BuildViTModel
 from HMB.PyTorchHelper import LoadModel
 from HMB.Utils import fprint, ReadProjectConfig
+from pathlib import Path
 from tqdm import tqdm
 
 from Phase1_PyTorchPretrainedViTPipeline import PyTorchFolderBasedDataPipeline

@@ -2,9 +2,6 @@
 import argparse
 # Import the JSON module.
 import json
-# Import the Path class for filesystem operations.
-from pathlib import Path
-
 # Import the numpy library.
 import numpy
 # Import the pandas library.
@@ -17,6 +14,8 @@ from HMB.Initializations import IgnoreWarnings, UpdateMatplotlibSettings
 from HMB.StatisticalAnalysisHelper import PlotMetrics
 # Import the utility functions for printing and reading configurations.
 from HMB.Utils import fprint, ReadProjectConfig
+# Import the Path class for filesystem operations.
+from pathlib import Path
 # Import the scipy stats module.
 from scipy import stats
 # Import the sklearn metrics module with an alias.
@@ -157,13 +156,13 @@ def ComputeBootstrapDistribution(yTrue, yPred, metricKey, numSamples, randomSeed
 
 # Define the function to aggregate metrics from multiple seeds.
 def AggregateMetricsFromSeeds(
-    experimentsDirectory,
-    metricKey,
-    splitName="test",
-    useBootstrap=True,
-    numBootstrap=1000,
-    bootstrapSeed=42,
-    predictionFileName=None,
+  experimentsDirectory,
+  metricKey,
+  splitName="test",
+  useBootstrap=True,
+  numBootstrap=1000,
+  bootstrapSeed=42,
+  predictionFileName=None,
 ):
   r'''
   Aggregate metrics from multiple seed directories using bootstrapping when predictions are available.

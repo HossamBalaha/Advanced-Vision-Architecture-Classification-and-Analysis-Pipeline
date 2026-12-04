@@ -6,7 +6,7 @@ cff-version: 1.2.0
 message: "If you use this Advanced Vision Architecture Classification and Analysis Pipeline in your research, please cite it using the metadata in this file."
 type: software
 title: "Advanced Vision Architecture Classification and Analysis Pipeline"
-version: "2026-12-02"
+version: "2026-12-04"
 date-released: "2026-12-02"
 authors:
   - given-names: "Hossam Magdy"
