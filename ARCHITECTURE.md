@@ -55,8 +55,7 @@ execution sequence itself lives in `Commands.md`, and the per-phase behavior det
 
 The numbered sequence is the main line: Phase1 trains, Phase2A/2B aggregate, Phase3 to Phase16 analyze, and the
 two Alt phases stand outside the numbering as the alternative track. Modifications to an established phase ship
-as `_Alt` files for side-by-side trial (for example `Phase5_RobustnessPerturbationAnalysis_Alt.py`) before a
-replacement is adopted.
+as `_Alt` files for side-by-side trial (for example `PhaseX_YYYYYY_Alt.py`) before a replacement is adopted.
 
 ## Artifact Flow
 
@@ -80,7 +79,7 @@ Phase2B ----> RawResults.csv  (ExperimentName, RunName, SplitName, ModelName,
         |
         +--> best-run checkpoint (FinalModel.pt) ------+--> Phase3A / Phase3B (XAI)
         |                                               +--> Phase4 (calibration)
-        |                                               +--> Phase5 / Phase5_Alt (robustness)
+        |                                               +--> Phase5 (robustness)
         |                                               +--> Phase6 (embeddings)
         |                                               +--> Phase7 (PR curves)
         |

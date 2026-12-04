@@ -149,6 +149,12 @@ python Phase15_SelectivePredictionRiskCoverage.py
 # Accuracy-efficiency Pareto front (cross-model trade-off analysis continuing
 # from the Phase9 profiling with the cross-seed accuracy error bars).
 python Phase16_AccuracyEfficiencyParetoFront.py
+
+# Ordinal agreement analysis (quadratic/linear/identity weighted kappa, the
+# error-distance profile, and the per-class ordinal drift of every exported
+# confusion matrix, with optional bootstrap intervals). Task-agnostic: works
+# for any dataset whose classes carry a meaningful order.
+python Phase17_OrdinalAgreementAnalysis.py
 ```
 
 ## 7. Run the Alternative Model-Zoo Individual Experiments

@@ -1341,6 +1341,15 @@ if (__name__ == "__main__"):
           fprint(f"Output Directory: {currentOutputDir}")
           # Print a separator line.
           fprint(f"{'=' * 60}\n")
+          # Warn once per experiment when Mixup overrides the configured criterion.
+          if (config.get("UseMixup", False) and (lossFunction != "CrossEntropy")):
+            # Print the explicit transparency warning about the effective loss.
+            fprint(
+              "Note: UseMixup is enabled, so every training batch carries soft mixed "
+              "targets and the trainer applies the soft-target Mixup objective. The "
+              "configured \"{}\" criterion is not exercised by any batch of this run; "
+              "it stays recorded as a configuration artifact only.".format(lossFunction)
+            )
           # Start the try block for experiment execution.
           try:
             # Execute the complete pipeline with parsed configuration parameters.

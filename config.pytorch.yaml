@@ -66,8 +66,13 @@ Optimizer:
 
 # Pass a list to run multiple loss functions.
 # Available Options: "CrossEntropy", "Focal", "LabelSmoothing".
+# IMPORTANT: when `UseMixup` is enabled below, every training batch carries
+# soft mixed targets, and the trainer applies the soft-target Mixup objective
+# to them; the loss function selected here is then NOT exercised by any batch
+# and stays a recorded configuration artifact only. To actually train with
+# Focal or LabelSmoothing, set `UseMixup: false` first.
 LossFunction:
-  - "Focal"
+  - "CrossEntropy"
 
 # Initial learning rate for the optimizer.
 # Note: If using "Prodigy", this value is ignored as it auto-tunes the learning rate.
@@ -106,6 +111,9 @@ AccumulationSteps: 1
 UseEma: true
 
 # Enable MixUp and CutMix data augmentation.
+# IMPORTANT: when enabled, batches carry soft mixed targets and the trainer
+# applies the soft-target Mixup objective, so the loss function selected under
+# `LossFunction` is not exercised (see the note there for details).
 UseMixup: true
 
 # MixUp alpha parameter (higher means more mixing).
@@ -408,8 +416,36 @@ Robustness:
   MaxSamples: 200
   # Data split evaluated by the analysis (defaults to the TargetSplit above).
   Subset: "test"
+  # Subset sampling mode: "enumerated" keeps the exact previous behavior
+  # (the first MaxSamples/numClasses files of each class directory in
+  # enumeration order); "stratified" stages a class-balanced, seeded random
+  # subset of the split instead (a probability sample of the split), with the
+  # selection manifest persisted next to the robustness artifacts.
+  SamplingMode: "enumerated"
+  # Random seed of the stratified random draw (used by "stratified" mode only).
+  SamplingSeed: 42
   # Figure resolution of the robustness figures.
   Dpi: 720
+
+
+# ==============================================================================
+# ORDINAL AGREEMENT ANALYSIS (Phase17_OrdinalAgreementAnalysis).
+# ==============================================================================
+# Optional knobs of the ordinal agreement analysis. Every key defaults to a
+# sensible value, so the whole section can be omitted.
+OrdinalAgreement:
+  # Split whose exported confusion matrices are analyzed (defaults to the
+  # TargetSplit above; any "<Split>CM.csv" of the run directories is read).
+  Split: "test"
+  # Explicit ordered class list (e.g. [ "0", "1+", "2+", "3+" ]). Leave null
+  # to infer the order from the confusion-matrix column headers.
+  ClassNames: null
+  # Bootstrap resample count for the kappa confidence intervals (0 disables).
+  BootstrapSamples: 1000
+  # Random seed shared by the bootstrap resampling.
+  BootstrapSeed: 42
+  # Bootstrap coverage probability of the reported intervals.
+  BootstrapConfidence: 0.95
 
 
 # ==============================================================================

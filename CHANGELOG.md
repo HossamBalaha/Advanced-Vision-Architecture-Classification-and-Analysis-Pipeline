@@ -3,6 +3,49 @@
 All notable changes to this project are documented in this file. The format follows a simplified
 [Keep a Changelog](https://keepachangelog.com/) convention: newest entries first, one section per release.
 
+## [2026-12-04] - Ordinal Agreement Phase, Stratified Robustness Sampling, and Mixup Transparency
+
+This release adds a task-agnostic ordinal agreement analysis phase, an optional seeded stratified
+random subset mode to the robustness analysis, and makes the Mixup-loss interaction explicit in the
+configuration template and the run logs - so the pipeline reports ordinal-aware agreement for any
+ordered class set, samples robustness subsets as probability samples when requested, and never lets a
+configured-but-unused criterion pass silently again.
+
+### Added
+
+- **Ordinal Agreement Analysis (`Phase17_OrdinalAgreementAnalysis.py`)**:
+    - New analysis phase that reads every exported confusion matrix of the experiment grid and computes the
+      quadratic weighted kappa, the linear weighted kappa, and the unweighted Cohen kappa per run, aggregates
+      them per experiment across the runs, and reports the ordinal error-distance profile (the share of
+      misclassifications at each ordinal distance and the mean absolute error distance) plus the per-class
+      ordinal drift (net upward/downward leakage shares).
+    - Optional percentile bootstrap confidence intervals on every kappa (multinomial resampling of the
+      confusion-matrix cells, `BootstrapSamples`/`BootstrapSeed`/`BootstrapConfidence` keys).
+    - Fully task-agnostic: the class order is inferred from the confusion-matrix headers or supplied
+      explicitly through `OrdinalAgreement.ClassNames`; any dataset with an ordered class set works, and
+      degenerate matrices are reported as not estimable instead of raising.
+    - Artifacts: `OrdinalAgreementAnalysis/OrdinalAgreementRecords.json`, `OrdinalAgreementSummary.json`,
+      `OrdinalAgreementPerRun.csv`, and `OrdinalAgreementPerExperiment.csv`.
+- **Stratified Random Subset Mode for the Robustness Analysis (`Robustness.SamplingMode`)**:
+    - `Robustness.SamplingMode: "stratified"` stages a class-balanced, seeded random subset of the evaluated
+      split before the perturbation battery (a probability sample of the split) instead of the previous
+      deterministic first-files-per-class selection; the staged tree uses symlinks with a copy fallback and
+      a persisted `StratifiedSubsetManifest.json` records every selected file for auditability.
+    - `Robustness.SamplingSeed` controls the draw; the default mode `"enumerated"` keeps the exact previous
+      behavior, so existing configurations are unaffected.
+
+### Changed
+
+- **Mixup-Criterion Transparency (`Phase1_PyTorchPretrainedViTPipeline.py`)**:
+    - When `UseMixup` is enabled together with a non-CrossEntropy loss function, the experiment log now
+      prints an explicit note that every batch carries soft mixed targets, the trainer applies the
+      soft-target Mixup objective, and the configured criterion is not exercised by any batch.
+- **Configuration Template (`config.pytorch.yaml`)**:
+    - The default `LossFunction` is now `CrossEntropy` (was `Focal`), and the `LossFunction` and `UseMixup`
+      blocks document their interaction: with Mixup enabled, the selected loss function is not exercised.
+      This removes a misleading default that made recorded runs appear Focal-trained when the effective
+      objective was the soft-target Mixup loss.
+
 ## [2026-12-04] - Dataset Split Configuration, Domain-Neutral Wording, and a Shutdown Guard
 
 This release makes the automatic dataset split fully configuration-driven, removes the last dataset-domain-specific
