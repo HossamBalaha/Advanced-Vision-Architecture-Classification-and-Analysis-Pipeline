@@ -7,19 +7,21 @@ Transformers and other state-of-the-art architectures: one configuration file dr
 robustness, uncertainty decomposition, dataset cartography, selective prediction, and
 accuracy-efficiency Pareto analysis. Clone, install, point `config.pytorch.yaml` at your
 dataset, and be training in five minutes — start with {doc}`Getting Started
-<getting-started>`, then skim {doc}`The Phase Inventory <phases>` for the full map of
-what each script does and produces.
+<getting-started>`, then open the {doc}`Phase Inventory <phases>` for the map and the
+**one dedicated page per phase** for the full walkthrough, the
+{doc}`Configuration Reference <configuration>` for every key of `config.pytorch.yaml`,
+and the {doc}`Results & Outputs <outputs>` page for the artifact map.
 ```
 
 ```{raw} html
 <p style="display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.75rem 0 1.25rem;">
   <a href="https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline"><img alt="GitHub repo" src="https://img.shields.io/badge/GitHub-HossamBalaha%2FAdvanced--Vision--Architecture-181717?logo=github"></a>
   <a href="https://hossambalaha.github.io/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/"><img alt="Project site" src="https://img.shields.io/badge/project_site-GitHub_Pages-0f6cbd?logo=github"></a>
-  <a href="https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/main/LICENSE"><img alt="License: Academic and Non-Commercial" src="https://img.shields.io/badge/License-Academic%20%26%20Non--Commercial-orange"></a>
+  <a href="https://advanced-vision-classification-and-analysis-pipeline.readthedocs.io/"><img alt="Docs on ReadTheDocs" src="https://img.shields.io/badge/docs-ReadTheDocs-8ca1af?logo=readthedocs"></a>
+  <a href="https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/master/LICENSE"><img alt="License: Academic and Non-Commercial" src="https://img.shields.io/badge/License-Academic%20%26%20Non--Commercial-orange"></a>
   <a href="https://www.python.org/"><img alt="Python 3.9+" src="https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white"></a>
   <a href="https://pytorch.org/"><img alt="PyTorch 2.0+" src="https://img.shields.io/badge/PyTorch-2.0%2B-EE4C2C?logo=pytorch&logoColor=white"></a>
-  <a href="https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/main/docs/index.md"><img alt="Docs on ReadTheDocs" src="https://img.shields.io/badge/docs-ReadTheDocs-8ca1af?logo=readthedocs"></a>
-  <a href="https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/main/CONTRIBUTING.md"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-brightgreen?logo=github"></a>
+  <a href="https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/master/CONTRIBUTING.md"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-brightgreen?logo=github"></a>
   <a href="https://www.buymeacoffee.com/hossammbalaha"><img alt="Buy Me A Coffee" src="https://img.shields.io/badge/Buy_Me_A_Coffee-say_thanks-FFDD00?logo=buy-me-a-coffee&logoColor=black"></a>
 </p>
 ```
@@ -38,22 +40,27 @@ analysis — plus the alternative model-zoo and Top-K fusion studies.
 
 This documentation is the guided entry to the repository: the exhaustive reference stays
 in the repository itself — [
-`README.md`](https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/main/README.md)
-for the complete feature inventory and configuration guide, [
-`ARCHITECTURE.md`](https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/main/ARCHITECTURE.md)
-for the phase inventory and artifact flow, and [
-`Commands.md`](https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/main/Commands.md)
+`README.md`](https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/master/README.md)
+for the complete feature inventory and quick-start,
+[
+`ARCHITECTURE.md`](https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/master/ARCHITECTURE.md)
+for the phase inventory and artifact flow, and
+[
+`Commands.md`](https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/master/Commands.md)
 for the step-by-step execution guide.
 
 ## The documentation map
 
-|    | Section                                      | What you will find                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-|----|----------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| 🚀 | **{doc}`Getting Started <getting-started>`** | Install the stack, organize a dataset, run Phase 1, aggregate the results — and verify your configuration with `scripts/VerifyConfig.py` before the first run.                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| 🧭 | **{doc}`The Phase Inventory <phases>`**      | Every one of the 21 scripts: what it reads, what it writes, which configuration section drives it, and when you need it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| 📖 | **The repository references**                | The [README](https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/main/README.md) (features, configuration guide, experimental results), [ARCHITECTURE.md](https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/main/ARCHITECTURE.md) (design principles, artifact flow), and [Commands.md](https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/main/Commands.md) (the full command walk-through).                                             |
-| 🛠️ | **Developer Guide**                          | How to contribute: [CONTRIBUTING.md](https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/main/CONTRIBUTING.md) (the one-phase-one-script contract), [SECURITY.md](https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/main/SECURITY.md) (the reporting policy).                                                                                                                                                                                                                                 |
-| 📜 | **Project pages**                            | The [known-issues tracker](https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/main/UPDATES.md), the [disclaimer](https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/main/DISCLAIMER.md), the [IP notice](https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/main/IP_NOTICE.md), and the [attribution record](https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/main/ATTRIBUTION.md). |
+|    | Section                                            | What you will find                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+|----|----------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 🚀 | **{doc}`Getting Started <getting-started>`**       | Install the stack, organize a dataset, run Phase 1, aggregate the results — and verify your configuration with `scripts/VerifyConfig.py` before the first run.                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 🧭 | **{doc}`The Phase Inventory <phases>`**            | The one-table map of all 21 scripts — each row links to the **dedicated page of that phase** elaborating what it does, when to run it, its inputs, outputs, and configuration section.                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ⚙️ | **{doc}`Configuration Reference <configuration>`** | Every key of `config.pytorch.yaml` on a single page — the training grid, the hyperparameters, and every optional analysis section, each key with its default and its effect.                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| 📈 | **{doc}`Results & Outputs <outputs>`**             | The reference benchmark results, the hierarchical output structure, the key output files, and the example console run.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| 📚 | **{doc}`Learning Resources <resources>`**          | The curated video library behind every technique the pipeline uses — ViTs, XAI, calibration, robustness, embeddings, statistics, histopathology, and topological losses.                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| 📖 | **The repository references**                      | The [README](https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/master/README.md) (features, configuration guide, experimental results), [ARCHITECTURE.md](https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/master/ARCHITECTURE.md) (design principles, artifact flow), and [Commands.md](https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/master/Commands.md) (the full command walk-through).                                               |
+| 🛠️ | **Developer Guide**                                | How to contribute: [CONTRIBUTING.md](https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/master/CONTRIBUTING.md) (the one-phase-one-script contract), [SECURITY.md](https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/master/SECURITY.md) (the reporting policy).                                                                                                                                                                                                                                     |
+| 📜 | **Project pages**                                  | The [known-issues tracker](https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/master/UPDATES.md), the [disclaimer](https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/master/DISCLAIMER.md), the [IP notice](https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/master/IP_NOTICE.md), and the [attribution record](https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/master/ATTRIBUTION.md). |
 
 ## Quick facts
 
@@ -70,14 +77,14 @@ for the step-by-step execution guide.
 The pipeline is released under an **Academic and Non-Commercial** license by
 [Hossam Magdy Balaha](https://hossambalaha.github.io/). See the repository's
 [
-`LICENSE`](https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/main/LICENSE),
+`LICENSE`](https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/master/LICENSE),
 [
-`DISCLAIMER.md`](https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/main/DISCLAIMER.md),
+`DISCLAIMER.md`](https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/master/DISCLAIMER.md),
 and [
-`CITATION.cff`](https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/main/CITATION.cff)
+`CITATION.cff`](https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/master/CITATION.cff)
 for terms, limitations, and citation. The
 [
-`IP_NOTICE.md`](https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/main/IP_NOTICE.md)
+`IP_NOTICE.md`](https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/master/IP_NOTICE.md)
 states what the license gives and what it reserves.
 
 Cite the pipeline via the machine-readable `CITATION.cff` (GitHub's "Cite this
@@ -103,4 +110,40 @@ and the badge rides in the repository README.
 
 getting-started.md
 phases.md
+configuration.md
+outputs.md
+resources.md
+```
+
+```{toctree}
+:caption: The Main Line
+:maxdepth: 2
+
+phase-01.md
+phase-02a.md
+phase-02b.md
+phase-03a.md
+phase-03b.md
+phase-04.md
+phase-05.md
+phase-06.md
+phase-07.md
+phase-08.md
+phase-09.md
+phase-10.md
+phase-11.md
+phase-12.md
+phase-13.md
+phase-14.md
+phase-15.md
+phase-16.md
+phase-17.md
+```
+
+```{toctree}
+:caption: The Alternative Track
+:maxdepth: 2
+
+alt-phase-01.md
+alt-phase-02.md
 ```

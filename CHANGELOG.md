@@ -3,6 +3,69 @@
 All notable changes to this project are documented in this file. The format follows a simplified
 [Keep a Changelog](https://keepachangelog.com/) convention: newest entries first, one section per release.
 
+## [2026-12-07] - Automation Reliability & Per-Phase Documentation Release
+
+This release fixes the automation that silently never ran (the workflows triggered on a branch the repository
+does not use), applies the two Dependabot action bumps directly, and expands the ReadTheDocs documentation from
+one condensed phase table to **one dedicated page per phase** plus a complete per-key configuration reference.
+
+### Fixed
+
+- **CI never ran on push (`.github/workflows/ci.yml`)**: the workflow triggered on pushes to `main` only, but
+  the repository's default branch is `master` — every push started nothing. The trigger now lists
+  `master` **and** `main` (for both `push` and `pull_request`), so the pipeline runs on the default branch
+  today and survives any future default-branch rename.
+- **GitHub Pages never deployed on push (`.github/workflows/gh-pages.yml`)**: same root cause — the
+  `main`-only trigger never matched the `master` default branch. The trigger now lists both branches, and the
+  `paths` filter additionally covers `README.md` (the landing page mirrors its featured projects, results, and
+  support sections). A manual `workflow_dispatch` run remains available for any-time publishing.
+- **Wrong ReadTheDocs URLs everywhere**: the README badge, `docs/conf.py`'s `html_baseurl` (the canonical
+  link of every rendered page), and the project site pointed at
+  `advanced-vision-architecture-classification-and-analysis-pipeline.readthedocs.io` — a slug the live
+  ReadTheDocs project does not use. All references now use the real project URL:
+  `https://advanced-vision-classification-and-analysis-pipeline.readthedocs.io/`.
+- **Wrong source branch in the documentation chrome**: `docs/conf.py`'s Furo view/edit-on-GitHub buttons and
+  every `blob/main` link in the documentation pages pointed at `main`; the repository serves `master`. All
+  links now resolve on `master`.
+- **Broken author contact link**: the trailing "Contact" section of the README carried a malformed
+  `ttps://…` markdown link; it now renders correctly.
+
+### Changed
+
+- **Dependabot bumps applied directly (both open pull requests)**:
+  `actions/deploy-pages` **v4 → v5** (`.github/workflows/gh-pages.yml`) and
+  `softprops/action-gh-release` **v2 → v3** (`.github/workflows/release.yml`) — the two open Dependabot
+  pull requests can be closed as already applied on the next push.
+- **`README.md` slimmed from ~1,370 lines to ~510**: the exhaustive per-phase walkthroughs, the complete
+  configuration-parameter guide, the conceptual-foundations video library, the full output-structure map,
+  and the example console output moved into the ReadTheDocs pages (deduplicated out of the README), leaving
+  a leaner quick-start-and-inventory README that links to each dedicated page.
+- **The ReadTheDocs documentation expanded from three pages to twenty-eight**: each of the 21 phase scripts (Phase 1
+  through Phase 17 including the 2A/2B and 3A/3B sub-phases, plus the two Alt studies) now owns a
+  dedicated page (what it does, when to run it, how to run it, inputs, outputs, and its configuration keys);
+  the landing page's documentation map, toctrees, and badges now index them all.
+
+### Added
+
+- **`docs/configuration.md` — the complete configuration reference on a single page**: every key of
+  `config.pytorch.yaml` described with its default and its effect — the data/output paths, the experiment
+  grid, the pretrained-weight transfer keys, the training hyperparameters, the advanced-training features,
+  the pipeline control keys, the preprocessing switches, the shared analysis keys, and every optional
+  analysis section (`ThresholdAnalysis`, `ErrorStability`, `AblationEffect`, `UncertaintyDecomposition`,
+  `DatasetCartography`, `SelectivePrediction`, `EfficiencyPareto`, `Robustness`, `OrdinalAgreement`,
+  `Project`, `ModelZoo`, `Fusion`, `ResourceMonitoring`, `StatisticalValidation`, `Visualization`).
+- **`docs/phase-01.md` … `docs/phase-17.md`, `docs/alt-phase-01.md`, `docs/alt-phase-02.md` — the 21
+  per-phase documentation pages**, replacing the single condensed phases table for depth while the
+  inventory page (`phases.md`) remains the one-table map linking to each page.
+- **`docs/resources.md`** — the curated learning-resource library (the video collections behind the ViTs,
+  XAI, calibration, robustness, embeddings, statistics, histopathology preprocessing, and topological
+  losses), moved from the README and cross-linked from the phases it supports.
+- **`docs/outputs.md`** — the results & outputs reference: the reference benchmark's classification report
+  and confusion matrix, the hierarchical output-structure tree, the key-output-files table, and the example
+  console run, moved from the README.
+- **The inference example appendix** (loading a trained checkpoint and running a single-image prediction,
+  written to the repository's coding standards) moved from the README into the Getting Started page.
+
 ## [2026-12-07] - Documentation Governance Release: ReadTheDocs, GitHub Pages, and Funding
 
 This release adds the complete documentation and repository-governance surface: the ReadTheDocs handbook, the

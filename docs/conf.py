@@ -69,12 +69,15 @@ html_theme = "furo"
 html_title = "Advanced Vision Architecture Classification and Analysis Pipeline"
 
 # Canonical URL of the published documentation (ReadTheDocs).
-html_baseurl = "https://advanced-vision-architecture-classification-and-analysis-pipeline.readthedocs.io/"
+# The live ReadTheDocs project slug is "advanced-vision-classification-and-analysis-pipeline"
+# (without "Architecture") — this is the exact URL the project serves on, kept
+# verbatim so the canonical tags never point at a nonexistent host.
+html_baseurl = "https://advanced-vision-classification-and-analysis-pipeline.readthedocs.io/"
 
 # Furo's view/edit-on-GitHub buttons for every page.
 html_theme_options = {
   "source_repository"  : "https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline",
-  "source_branch"      : "main",
+  "source_branch"      : "master",
   "source_directory"   : "docs/",
   "top_of_page_buttons": ["view", "edit"],
 }

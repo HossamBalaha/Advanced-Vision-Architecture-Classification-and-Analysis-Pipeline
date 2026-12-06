@@ -2,9 +2,12 @@
 #
 # WHAT HAPPENS (the whole flow, end to end):
 #
-#   1. TRIGGER — every push to `main` (the repository's default branch)
-#      and every pull_request targeting it, plus a manual run (Actions →
-#      "CI" → Run workflow).
+#   1. TRIGGER — every push to the repository's default branch (`master`)
+#      and every pull_request targeting it (`main` is kept in the list for
+#      any future default-branch rename), plus a manual run (Actions →
+#      "CI" → Run workflow). The previous revision triggered on `main`
+#      only, which never matched the repository's `master` default branch,
+#      so pushes never started CI at all — this list is the fix.
 #   2. SYNTAX — `python -m compileall` byte-compiles every phase script
 #      across a Python version matrix (3.10 / 3.12 / 3.14 — the pipeline
 #      requires Python 3.9+; these are the CPython lines the phase scripts
@@ -30,9 +33,12 @@ name: CI
 
 on:
   push:
-    branches: [ "main" ]
+    # The repository's default branch is `master`; `main` stays listed so
+    # the workflow survives a future default-branch rename without another
+    # silent outage (the original `main`-only trigger never fired).
+    branches: [ "master", "main" ]
   pull_request:
-    branches: [ "main" ]
+    branches: [ "master", "main" ]
   workflow_dispatch:
 
 jobs:

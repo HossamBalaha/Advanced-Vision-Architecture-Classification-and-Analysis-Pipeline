@@ -77,7 +77,7 @@ creators and are referenced for educational purposes only.
 ## Documentation Surface
 
 The repository's `docs/` directory renders
-the [ReadTheDocs handbook](https://advanced-vision-architecture-classification-and-analysis-pipeline.readthedocs.io/)
+the [ReadTheDocs handbook](https://advanced-vision-classification-and-analysis-pipeline.readthedocs.io/)
 and serves
 the [GitHub Pages project site](https://hossambalaha.github.io/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/).
 The Buy Me A Coffee

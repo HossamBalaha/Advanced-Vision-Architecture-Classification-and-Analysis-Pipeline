@@ -2,10 +2,16 @@
 #
 # WHAT HAPPENS (the whole flow, end to end):
 #
-#   1. TRIGGER — every push to `main` that touches the site (any file
-#      under docs/ — the landing page, the QR code, robots.txt, the
-#      sitemap) or this workflow file, or a manual run (Actions →
-#      "Publish the site to GitHub Pages" → Run workflow).
+#   1. TRIGGER — every push to the repository's default branch (`master`;
+#      `main` is kept in the list for any future default-branch rename)
+#      that touches the site (any file under docs/ — the landing page,
+#      the QR code, robots.txt, the sitemap — or the ReadTheDocs sources
+#      that share the folder), this workflow file, or the README the
+#      landing page mirrors (featured projects, support, results), or a
+#      manual run (Actions → "Publish the site to GitHub Pages" → Run
+#      workflow). The previous revision triggered on `main` only, which
+#      never matched the repository's `master` default branch, so pushes
+#      never started the Pages deployment at all — this is the fix.
 #   2. UPLOAD — the site is plain, self-contained HTML/CSS/JS (no build
 #      step, no framework, nothing to install), so the workflow's build
 #      job only validates the bundle before the artifact is uploaded.
@@ -26,10 +32,14 @@ name: Publish the site to GitHub Pages
 
 on:
   push:
-    branches: [ "main" ]
+    # The repository's default branch is `master`; `main` stays listed so
+    # the workflow survives a future default-branch rename without another
+    # silent outage (the original `main`-only trigger never fired).
+    branches: [ "master", "main" ]
     paths:
       - "docs/**"
       - ".github/workflows/gh-pages.yml"
+      - "README.md"
   workflow_dispatch:
 
 # Grant the workflow the permissions Pages deployment needs.
@@ -90,4 +100,6 @@ jobs:
     steps:
       - name: "Deploy to GitHub Pages"
         id: "deployment"
-        uses: actions/deploy-pages@v4
+        # Bumped from v4 to v5 (the dependabot pull request applied here
+        # so the automated PR can be closed as already merged).
+        uses: actions/deploy-pages@v5

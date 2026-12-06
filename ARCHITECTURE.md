@@ -3,7 +3,8 @@
 This document maps the architecture of the Advanced Vision Architecture Classification and Analysis Pipeline:
 the design principles every phase follows, the inventory of
 the phase scripts, the artifact flow between them, the configuration model, and the repository file layout. The
-execution sequence itself lives in `Commands.md`, and the per-phase behavior details live in `README.md`.
+execution sequence itself lives in `Commands.md`, and the per-phase behavior details live on the ReadTheDocs phase pages
+(one dedicated page per phase) with `README.md` as the entry inventory.
 
 ## Design Principles
 
@@ -118,34 +119,34 @@ aggregate, and prints the resolved inputs before computing so every run is repro
 
 ## Repository Files
 
-| File                        | Purpose                                                                                |
-|-----------------------------|----------------------------------------------------------------------------------------|
-| `README.md`                 | The comprehensive guide: concepts, setup, configuration, execution, per-phase behavior |
-| `Commands.md`               | The copy-pasteable terminal sequence covering the full lifecycle                       |
-| `ARCHITECTURE.md`           | This architecture map                                                                  |
-| `CHANGELOG.md`              | The release history (newest first)                                                     |
-| `config.pytorch.yaml`       | The single configuration source                                                        |
-| `requirements.txt`          | The dependency list mirroring the README install commands                              |
-| `LICENSE`                   | The full Academic and Non-Commercial license terms                                     |
-| `CITATION.cff`              | The machine-readable citation metadata (GitHub's "Cite this repository")               |
-| `ATTRIBUTION.md`            | The author, third-party library, pretrained-weight, and dataset credits                |
-| `CONTRIBUTING.md`           | How to propose changes: conventions, documentation, verification                       |
-| `CODE_OF_CONDUCT.md`        | The community code of conduct (Contributor Covenant 2.1)                               |
-| `SECURITY.md`               | The security policy and the vulnerability reporting contact                            |
-| `DISCLAIMER.md`             | The research-use, medical, and data-privacy caveats                                    |
-| `Phase*.py`, `AltPhase*.py` | The research phase scripts (the research code; no `src/` package)                      |
-| `scripts/VerifyConfig.py`   | The pre-run configuration validator (essential keys, types, placeholders)              |
-| `tools/RunLintBudget.py`    | The lint ratchet enforcement against `.lint-warning-budget`                            |
-| `tools/PackageRelease.py`   | The local twin of the release workflow's archive packaging                             |
-| `.github/`                  | The workflows (CI, GitHub Pages, release), the bot configs, and the issue templates    |
-| `docs/`                     | The ReadTheDocs handbook sources and the GitHub Pages site (HTML, SEO files, QR)       |
-| `agents/`                   | The agent-workspace directory (outputs ignored; scripts preserved)                     |
-| `UPDATES.md`                | The known-issues, workarounds, and fixes tracker (single-writer policy)                |
-| `IP_NOTICE.md`              | The ideas-protection notice matching the license                                       |
-| `.env.example`              | The no-secrets environment template (every entry optional)                             |
-| `.readthedocs.yaml`         | The ReadTheDocs build wiring                                                           |
-| `.lint-warning-budget`      | The lint warning budget (the ratchet contract)                                         |
-| `robots.txt`                | The crawler policy for any hosting of the repository                                   |
+| File                        | Purpose                                                                                                                             |
+|-----------------------------|-------------------------------------------------------------------------------------------------------------------------------------|
+| `README.md`                 | The lean entry guide: setup, configuration highlights, execution sequence, feature inventory                                        |
+| `Commands.md`               | The copy-pasteable terminal sequence covering the full lifecycle                                                                    |
+| `ARCHITECTURE.md`           | This architecture map                                                                                                               |
+| `CHANGELOG.md`              | The release history (newest first)                                                                                                  |
+| `config.pytorch.yaml`       | The single configuration source                                                                                                     |
+| `requirements.txt`          | The dependency list mirroring the README install commands                                                                           |
+| `LICENSE`                   | The full Academic and Non-Commercial license terms                                                                                  |
+| `CITATION.cff`              | The machine-readable citation metadata (GitHub's "Cite this repository")                                                            |
+| `ATTRIBUTION.md`            | The author, third-party library, pretrained-weight, and dataset credits                                                             |
+| `CONTRIBUTING.md`           | How to propose changes: conventions, documentation, verification                                                                    |
+| `CODE_OF_CONDUCT.md`        | The community code of conduct (Contributor Covenant 2.1)                                                                            |
+| `SECURITY.md`               | The security policy and the vulnerability reporting contact                                                                         |
+| `DISCLAIMER.md`             | The research-use, medical, and data-privacy caveats                                                                                 |
+| `Phase*.py`, `AltPhase*.py` | The research phase scripts (the research code; no `src/` package)                                                                   |
+| `scripts/VerifyConfig.py`   | The pre-run configuration validator (essential keys, types, placeholders)                                                           |
+| `tools/RunLintBudget.py`    | The lint ratchet enforcement against `.lint-warning-budget`                                                                         |
+| `tools/PackageRelease.py`   | The local twin of the release workflow's archive packaging                                                                          |
+| `.github/`                  | The workflows (CI, GitHub Pages, release), the bot configs, and the issue templates                                                 |
+| `docs/`                     | The ReadTheDocs handbook sources (one page per phase + the configuration reference) and the GitHub Pages site (HTML, SEO files, QR) |
+| `agents/`                   | The agent-workspace directory (outputs ignored; scripts preserved)                                                                  |
+| `UPDATES.md`                | The known-issues, workarounds, and fixes tracker (single-writer policy)                                                             |
+| `IP_NOTICE.md`              | The ideas-protection notice matching the license                                                                                    |
+| `.env.example`              | The no-secrets environment template (every entry optional)                                                                          |
+| `.readthedocs.yaml`         | The ReadTheDocs build wiring                                                                                                        |
+| `.lint-warning-budget`      | The lint warning budget (the ratchet contract)                                                                                      |
+| `robots.txt`                | The crawler policy for any hosting of the repository                                                                                |
 
 Repository metadata and community files are part of the working copy: the `LICENSE` file states the full
 Academic and Non-Commercial terms of the policy summarized in the README, `CITATION.cff` provides the citation
