@@ -34,8 +34,6 @@ import argparse
 import itertools
 # Import the json module for the summary serialization.
 import json
-# Import the operating system module for filesystem paths.
-import os
 # Import the pandas library for tabular outputs.
 import pandas as pd
 # Import the HMB initializations used by the pipeline phases.
@@ -116,7 +114,7 @@ def ComputeWeightedKappa(matrix, weighting="quadratic"):
   # Compute the chance-expected weighted disagreement.
   expected = sum(
     weights[i][j] * rowMarginal[i] * colMarginal[j] for i in range(numClasses) for j in range(numClasses)) / (
-                 total ** 2)
+               total ** 2)
   # Guard against a degenerate chance expectation.
   if (expected <= 0):
     # The weighting is zero on every attainable pair, so agreement is perfect.

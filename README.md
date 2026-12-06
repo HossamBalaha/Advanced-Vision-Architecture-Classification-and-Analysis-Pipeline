@@ -14,6 +14,18 @@
 </p>
 
 <p align="center">
+  <a href="https://advanced-vision-architecture-classification-and-analysis-pipeline.readthedocs.io/">
+    <img src="https://img.shields.io/badge/docs-ReadTheDocs-8ca1af?logo=readthedocs" alt="Documentation">
+  </a>
+  <a href="https://hossambalaha.github.io/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/">
+    <img src="https://img.shields.io/badge/project_site-GitHub_Pages-0f6cbd?logo=github" alt="Project Site">
+  </a>
+  <a href="https://www.buymeacoffee.com/hossammbalaha">
+    <img src="https://img.shields.io/badge/Buy_Me_A_Coffee-say_thanks-FFDD00?logo=buy-me-a-coffee&logoColor=black" alt="Buy Me A Coffee">
+  </a>
+</p>
+
+<p align="center">
   <a href="https://hossambalaha.github.io/">
     <img src="https://img.shields.io/badge/Author-Hossam%20Magdy%20Balaha-1DA1F2?logo=github" alt="Author">
   </a>
@@ -23,6 +35,7 @@
 
 - [Introduction](#introduction)
 - [Author Information](#author-information)
+- [Documentation](#documentation)
 - [Conceptual Foundations](#conceptual-foundations)
 - [Environment Setup](#environment-setup)
 - [Dataset Organization](#dataset-organization)
@@ -32,19 +45,21 @@
 - [Advanced Features & Architectures](#advanced-features--architectures)
 - [Advanced Model Evaluation & Analysis](#advanced-model-evaluation--analysis)
 - [Threshold Optimization Analysis (
-  `Phase10_ThresholdOptimizationAnalysis.py`)](#threshold-optimization-analysis-phase10_thresholdoptimizationanalysispy)
+  `Phase10_ThresholdOptimizationAnalysis.py`)](#7-threshold-optimization-analysis-phase10_thresholdoptimizationanalysispy)
 - [Misclassification Stability Analysis (
-  `Phase11_MisclassificationStabilityAnalysis.py`)](#misclassification-stability-analysis-phase11_misclassificationstabilityanalysispy)
+  `Phase11_MisclassificationStabilityAnalysis.py`)](#8-misclassification-stability-analysis-phase11_misclassificationstabilityanalysispy)
 - [Ablation Effect Decomposition (
-  `Phase12_AblationEffectDecomposition.py`)](#ablation-effect-decomposition-phase12_ablationeffectdecompositionpy)
+  `Phase12_AblationEffectDecomposition.py`)](#run-the-ablation-effect-decomposition-matched-pair-factor-effects)
 - [Uncertainty Decomposition Analysis (
-  `Phase13_UncertaintyDecompositionAnalysis.py`)](#uncertainty-decomposition-analysis-phase13_uncertaintydecompositionanalysispy)
+  `Phase13_UncertaintyDecompositionAnalysis.py`)](#run-the-uncertainty-decomposition-analysis-aleatoric-vs-epistemic)
 - [Dataset Cartography & Label-Noise Audit (
-  `Phase14_DatasetCartographyLabelNoise.py`)](#dataset-cartography--label-noise-audit-phase14_datasetcartographylabelnoisepy)
+  `Phase14_DatasetCartographyLabelNoise.py`)](#run-the-dataset-cartography--label-noise-audit-dataset-quality)
 - [Selective Prediction & Risk-Coverage Analysis (
-  `Phase15_SelectivePredictionRiskCoverage.py`)](#selective-prediction--risk-coverage-analysis-phase15_selectivepredictionriskcoveragepy)
+  `Phase15_SelectivePredictionRiskCoverage.py`)](#run-the-selective-prediction--risk-coverage-analysis-abstention-trade-off)
 - [Accuracy-Efficiency Pareto Front Analysis (
-  `Phase16_AccuracyEfficiencyParetoFront.py`)](#accuracy-efficiency-pareto-front-analysis-phase16_accuracyefficiencyparetofrontpy)
+  `Phase16_AccuracyEfficiencyParetoFront.py`)](#run-the-accuracy-efficiency-pareto-front-analysis-cross-model-trade-off)
+- [Ordinal Agreement Analysis (
+  `Phase17_OrdinalAgreementAnalysis.py`)](#9-ordinal-agreement-analysis-phase17_ordinalagreementanalysispy)
 - [Model-Zoo Individual Experiments (
   `AltPhase1_ModelZooIndividualExperiments.py`)](#model-zoo-individual-experiments-altphase1_modelzooindividualexperimentspy)
 - [Top-K Fusion Study (`AltPhase2_TopKFusionStudy.py`)](#top-k-fusion-study-altphase2_topkfusionstudy-py)
@@ -53,6 +68,9 @@
 - [Example Console Output](#example-console-output)
 - [Explainability & XAI Features](#explainability--xai-features)
 - [Appendix: Inference Example](#appendix-inference-example)
+- [Featured Projects](#featured-projects)
+- [Support This Work](#support-this-work)
+- [Known Issues & Updates](UPDATES.md)
 - [Change Log](CHANGELOG.md)
 - [Architecture](ARCHITECTURE.md)
 - [Attribution](ATTRIBUTION.md)
@@ -121,6 +139,36 @@ needed). See the [Change Log](CHANGELOG.md) for the latest changes.
 
 - **Author:** Hossam Magdy Balaha
 - **Online CV:** [https://hossambalaha.github.io/](https://hossambalaha.github.io/)
+
+## Documentation
+
+The repository ships a guided documentation set beside this README:
+
+- **ReadTheDocs
+  handbook:** [advanced-vision-architecture-classification-and-analysis-pipeline.readthedocs.io](https://advanced-vision-architecture-classification-and-analysis-pipeline.readthedocs.io/) —
+  the [Getting Started](https://advanced-vision-architecture-classification-and-analysis-pipeline.readthedocs.io/en/latest/getting-started/)
+  guide (environment, dataset layouts, first run, troubleshooting) and the
+  [Phase Inventory](https://advanced-vision-architecture-classification-and-analysis-pipeline.readthedocs.io/en/latest/phases/)
+  (every script's inputs, outputs, and configuration section). Built with Sphinx, MyST, and the
+  Furo theme from this repository's `docs/` directory; `.readthedocs.yaml` wires the build and `docs/requirements.txt`
+  pins the toolchain.
+- **Project site on GitHub
+  Pages:** [hossambalaha.github.io/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline](https://hossambalaha.github.io/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/) —
+  the landing page with the pipeline overview, the phase guide, the author's featured projects, and the support page.
+  Published automatically on every push to `main` that touches `docs/` (see `.github/workflows/gh-pages.yml`).
+- **Local documentation build:**
+
+  ```bash
+  # Install the pinned documentation toolchain.
+  pip install -r docs/requirements.txt
+
+  # Build the ReadTheDocs pages locally into _build/.
+  sphinx-build -M html docs _build
+  ```
+
+This README remains the exhaustive reference for the feature inventory, the configuration guide, and the
+experimental results; the documentation pages complement it with the guided onboarding path. The step-by-step
+execution sequence is in [Commands.md](Commands.md) and the design view is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Conceptual Foundations
 
@@ -869,6 +917,25 @@ statistical rigor, robustness, and deep interpretability for research and produc
   and aligns them by the exported sample indexes; every knob comes from the optional `ErrorStability` section of
   `config.pytorch.yaml`.
 
+### 9. Ordinal Agreement Analysis (`Phase17_OrdinalAgreementAnalysis.py`)
+
+For any dataset whose classes carry a meaningful order, the ordinal agreement analysis reads every exported
+confusion matrix of the experiment grid and computes the quadratic weighted kappa, the linear weighted kappa,
+and the unweighted Cohen kappa per run, aggregates them per experiment across the runs, and reports the ordinal
+error-distance profile (the share of misclassifications at each ordinal distance and the mean absolute error
+distance) plus the per-class ordinal drift (net upward/downward leakage shares). Optional percentile bootstrap
+confidence intervals are available on every kappa (multinomial resampling of the confusion-matrix cells through
+the `BootstrapSamples`/`BootstrapSeed`/`BootstrapConfidence` keys). The phase is fully task-agnostic: the class
+order is inferred from the confusion-matrix headers or supplied explicitly through `OrdinalAgreement.ClassNames`,
+and degenerate matrices are reported as not estimable instead of raising. Artifacts:
+`OrdinalAgreementAnalysis/OrdinalAgreementRecords.json`, `OrdinalAgreementSummary.json`,
+`OrdinalAgreementPerRun.csv`, and `OrdinalAgreementPerExperiment.csv`.
+
+```bash
+# Run the ordinal agreement analysis over every exported confusion matrix.
+python Phase17_OrdinalAgreementAnalysis.py
+```
+
 ## Model-Zoo Individual Experiments (`AltPhase1_ModelZooIndividualExperiments.py`)
 
 The model-zoo layer (an alternative approach standing outside the numbered analysis sequence of Phase1 to Phase11)
@@ -1240,13 +1307,57 @@ def RunInference(
 
 ---
 
+## Featured Projects
+
+A curated selection of the author's other pinned repositories — the toolkits and platforms this pipeline's
+ecosystem builds on:
+
+- **[HMB Helpers Package](https://github.com/HossamBalaha/HMB-Helpers-Package)**
+  ([PyPI](https://pypi.org/project/hmb-helpers/) ·
+  [Docs](https://hmb-helpers-package.readthedocs.io/en/latest/)) — well-tested Python utility modules for computer
+  vision, deep learning, and
+  text analytics; this pipeline's plotting, statistics, efficiency profiling, and XAI helpers come from it.
+-
+**[Statistical Inference for AI Experiments, Vol. 1](https://github.com/HossamBalaha/Statistical-Inference-AI-Experiments-Vol1)** —
+the companion repository of the author's book *Foundations of Data and Assumption Checking*: production-ready helper
+classes and
+capstone case studies for rigorous ML validation.
+-
+**[The AI Starter Kit, Vol. 1](https://github.com/HossamBalaha/Machine-Learning-Deep-Learning-Mastery-Volume-1-Foundations-of-Machine-Learning)** —
+*From Data to Models with Python*: hands-on machine learning and deep learning foundations in the same no-shortcuts
+style.
+- **[Praxam](https://github.com/HossamBalaha/Praxam)** — the browser & desktop polyglot IDE: Python first, plus 29+
+  languages, with
+  local-first execution, live variable inspection, and collaboration rooms.
+- **[AnatoLab](https://github.com/HossamBalaha/AnatoLab)** — the browser & desktop 3D anatomy and physiology study
+  environment with a
+  real-body 3D atlas, live labs, quiz modes, and a zero-config classroom.
+
+## Support This Work
+
+Building and maintaining a production-grade research pipeline — the training grid, the 17-phase analysis suite,
+the XAI battery, and this documentation — takes hundreds of hours. Sponsoring is **entirely optional**: the
+pipeline stays free for academic, research, and non-commercial use whether you sponsor or not.
+
+- **[Buy Me A Coffee ☕](https://www.buymeacoffee.com/hossammbalaha)** — the funding badge rides at the top of this
+  README, the project
+  site's support section, and `.github/FUNDING.yml` (GitHub's "Sponsor this project" button).
+- **[Sponsor on GitHub 💜](https://github.com/sponsors/HossamBalaha)** — the platform-native sponsorship route.
+
+Other ways to support: star the repository, report issues through the issue tracker (see
+[UPDATES.md](UPDATES.md)), or cite the pipeline in your next paper using [CITATION.cff](CITATION.cff).
+
 ## License
 
 This project follows an **Academic and Non-Commercial** licensing policy: the software is provided free of charge
 for academic, research, and non-commercial purposes, and any commercial use, exploitation, or distribution requires
 prior written permission from the copyright holder. The dedicated [LICENSE](LICENSE) file states the full terms, the
 [CITATION.cff](CITATION.cff) file provides the machine-readable citation metadata, and the usage caveats are
-summarized in the [DISCLAIMER](DISCLAIMER.md). For commercial licensing inquiries, please contact the author.
+summarized in the [DISCLAIMER](DISCLAIMER.md); the boundary between what the license gives and what it reserves is
+stated in the
+[IP_NOTICE](IP_NOTICE.md), and the known-issues and workarounds tracker is [UPDATES.md](UPDATES.md). For commercial
+licensing
+inquiries, please contact the author.
 
 ---
 

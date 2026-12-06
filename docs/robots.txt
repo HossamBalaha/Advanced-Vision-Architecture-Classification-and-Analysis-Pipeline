@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# The project site is a single landing page; everything is indexable.
+Sitemap: https://hossambalaha.github.io/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/sitemap.xml

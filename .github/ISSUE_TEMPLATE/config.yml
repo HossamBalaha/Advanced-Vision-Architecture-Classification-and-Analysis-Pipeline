@@ -1,0 +1,20 @@
+# GitHub issue templates for the pipeline repository.
+#
+# Two intake paths, matching the reporting policy described in
+# CONTRIBUTING.md and UPDATES.md:
+#   - "Pipeline issue" — anything reproducible against this repository's
+#     phase scripts, configuration contract, or artifacts.
+#   - "Documentation report" — inaccuracies, typos, or outdated
+#     instructions in the README, ARCHITECTURE, Commands, or the docs/
+#     pages.
+#
+# Security reports deliberately have NO issue template: SECURITY.md
+# directs them to the maintainer's email instead of public issues.
+blank_issues_enabled: false
+contact_links:
+  - name: "🔒 Security vulnerability (do NOT open an issue)"
+    url: "https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/main/SECURITY.md"
+    about: "Please follow SECURITY.md and email the maintainer instead of opening a public issue."
+  - name: "💬 Questions about the pipeline's methods"
+    url: "mailto:h3ossam@gmail.com"
+    about: "Academic inquiries, permissions, and feedback go directly to the author by email."

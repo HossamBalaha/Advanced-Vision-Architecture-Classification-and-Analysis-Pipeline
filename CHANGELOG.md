@@ -3,6 +3,75 @@
 All notable changes to this project are documented in this file. The format follows a simplified
 [Keep a Changelog](https://keepachangelog.com/) convention: newest entries first, one section per release.
 
+## [2026-12-07] - Documentation Governance Release: ReadTheDocs, GitHub Pages, and Funding
+
+This release adds the complete documentation and repository-governance surface: the ReadTheDocs handbook, the
+GitHub Pages project site, the funding configuration, and the full governance file set - so a new researcher can
+go from the repository to a guided installation and back without reading the README end to end.
+
+### Added
+
+- **ReadTheDocs Documentation (`docs/`)**:
+    - The documentation set is built with Sphinx + MyST + Furo from the repository's own `docs/` directory (wired
+      through `.readthedocs.yaml`, pinned by `docs/requirements.txt`): `index.md` (the landing page with
+      the documentation map and quick facts), `getting-started.md` (environment, dataset layouts, first run,
+      verification, troubleshooting), and `phases.md` (the complete phase inventory: every script's role, inputs,
+      outputs, and configuration section).
+    - `docs/conf.py` reads the release version from `CITATION.cff` as the single source of truth, so the rendered
+      pages can never drift from the shipped release.
+- **GitHub Pages Project Site (`docs/index.html`)**:
+    - A static landing page (no build step, no tracking) with the pipeline overview, the phase guide, the author
+      profile, the featured-projects promotion, the citation block, and the support section.
+    - `docs/robots.txt` and `docs/sitemap.xml` ship the SEO surface; `docs/.nojekyll` protects the artifact for
+      branch-based serving.
+- **Continuous Integration (`.github/workflows/ci.yml`)**:
+    - Byte-compiles every phase script across a Python 3.10 / 3.12 / 3.14 matrix, validates `config.pytorch.yaml`
+      with `scripts/VerifyConfig.py`, and validates the governance surface with `.github/scripts/CheckRepo.py`.
+    - The phase scripts themselves stay unexecuted in CI by design (GPU-bound training runs).
+- **Release Workflow (`.github/workflows/release.yml`)**:
+    - Tag-gated releases (`v*`) that verify the tag against the `CITATION.cff` version, package the pipeline
+      archive with a SHA-256 checksum, and publish the GitHub release; `tools/PackageRelease.py` mirrors the
+      packaging locally.
+- **GitHub Pages Workflow (`.github/workflows/gh-pages.yml`)**:
+    - Publishes `docs/` on every push to `main` that touches it, validating the site bundle (entrypoint, referenced
+      assets, SEO files) before the artifact uploads.
+- **Repository Automation & Tooling**:
+    - `scripts/VerifyConfig.py`: the pre-run configuration validator (essential keys, types, placeholder paths,
+      smoke-test defaults, recognized optional sections).
+    - `.github/scripts/CheckRepo.py`: the governance-surface checker (required files, YAML parses, no bytecode, no
+      placeholders).
+    - `tools/RunLintBudget.py` with `.lint-warning-budget`: the lint ratchet (baseline 71 warnings, 0 errors - the
+      star-import notices and pre-existing unused locals documented in the budget file; errors always fail, zero new
+      warnings allowed).
+    - `agents/` preserved with `.gitkeep` for agent-workspace isolation.
+- **Bot & Funding Configuration (`.github/`)**:
+    - `FUNDING.yml` (Buy Me A Coffee), `dependabot.yml` (GitHub Actions pins, weekly, maintainer-routed), and the
+      issue templates (`pipeline-issue.yml`, `documentation-report.yml`, `config.yml` with the security-contact
+      routing).
+- **Governance Files**:
+    - `UPDATES.md` (the known-issues, workarounds, and fixes tracker with the single-writer policy),
+      `IP_NOTICE.md` (the ideas-protection notice matching the Academic and Non-Commercial license),
+      `.env.example` (the no-secrets environment template), and `robots.txt`.
+
+### Changed
+
+- **`README.md`**:
+    - Added the ReadTheDocs, GitHub Pages, and Buy Me A Coffee badges; the Documentation, Featured Projects, and
+      Support This Work sections; the known-issues link; and the Phase 17 analysis subsection.
+    - Repaired the malformed portfolio links in the Author Information and Contact sections and the dangling
+      Table-of-Contents anchors for the Phase 10-16 sections.
+- **`CITATION.cff`**: added the repository URLs, the ORCiD identifier, and the release-notes header; the version
+  and date-released now follow the release notes (`2026-12-07`) exactly.
+- **Lint Debt (`Phase17_OrdinalAgreementAnalysis.py`)**: removed the unused operating-system import flagged by the
+  new lint ratchet (verified with `py_compile`; zero functional change).
+- **`.gitignore`**: now ignores every `.env*` variant while keeping `.env.example` tracked, plus the local
+  release artifacts and the ReadTheDocs build output.
+- **`ARCHITECTURE.md`**: the phase inventory now includes Phase 17 and the repository file inventory reflects the
+  new documentation and automation surface.
+- **`Commands.md`**: added the documentation build, configuration validation, and release packaging commands.
+- **`ATTRIBUTION.md`**: repaired the malformed upstream links and credited the Sphinx/Furo/MyST documentation
+  toolchain and the project site surface.
+
 ## [2026-12-04] - Ordinal Agreement Phase, Stratified Robustness Sampling, and Mixup Transparency
 
 This release adds a task-agnostic ordinal agreement analysis phase, an optional seeded stratified

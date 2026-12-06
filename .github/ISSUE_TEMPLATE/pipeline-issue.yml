@@ -1,0 +1,56 @@
+name: "🐍 Pipeline issue"
+description: >-
+  Report a bug, crash, or unexpected analysis output in this repository's
+  phase scripts or configuration contract.
+labels: [ "bug", "pipeline" ]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This template is the intake path for the **pipeline code** (the
+        phase scripts and the `config.pytorch.yaml` contract). For
+        inaccuracies in the documentation, please use the *Documentation
+        report* template instead.
+
+  - type: input
+    id: script
+    attributes:
+      label: "Affected phase script"
+      placeholder: "Phase1_PyTorchPretrainedViTPipeline.py"
+    validations:
+      required: true
+
+  - type: textarea
+    id: behavior
+    attributes:
+      label: "Observed vs. expected behavior"
+      description: "What happened, and what the phase's documented behavior says should happen."
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: "Steps to reproduce"
+      description: "The exact command line and the relevant part of `config.pytorch.yaml` (with dataset paths removed)."
+      placeholder: |
+        python Phase1_PyTorchPretrainedViTPipeline.py --config config.pytorch.yaml
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: "Environment"
+      description: "Output of `python --version`, your PyTorch/CUDA versions, and the GPU model (or `CPU`)."
+      render: shell
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: "Preflight"
+      options:
+        - label: "I checked the *Known Issues / Workarounds* table in [UPDATES.md](https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/main/UPDATES.md) and this is not listed there."
+          required: true

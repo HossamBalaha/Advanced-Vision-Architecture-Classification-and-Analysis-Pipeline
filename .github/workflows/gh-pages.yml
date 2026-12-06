@@ -1,0 +1,93 @@
+# Publish the project site to GitHub Pages.
+#
+# WHAT HAPPENS (the whole flow, end to end):
+#
+#   1. TRIGGER — every push to `main` that touches the site (any file
+#      under docs/ — the landing page, the QR code, robots.txt, the
+#      sitemap) or this workflow file, or a manual run (Actions →
+#      "Publish the site to GitHub Pages" → Run workflow).
+#   2. UPLOAD — the site is plain, self-contained HTML/CSS/JS (no build
+#      step, no framework, nothing to install), so the workflow's build
+#      job only validates the bundle before the artifact is uploaded.
+#      The deploy job then publishes it through the official Pages
+#      actions; the URL updates in about a minute.
+#   3. FINISH — the site is served under
+#      /Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/
+#      (GitHub Pages serves project sites under /<repo-name>/); the
+#      landing page uses relative asset URLs only, so it works at that
+#      path out of the box. docs/.nojekyll keeps the raw artifact
+#      served as-is if the Pages source is ever switched to a branch.
+#
+# ONE-TIME SETUP — Settings → Pages → Build and deployment → Source:
+# "GitHub Actions" (the configure-pages step below tries to set this
+# automatically; restricted accounts may need the one manual flip).
+# No gh-pages branch is ever created.
+name: Publish the site to GitHub Pages
+
+on:
+  push:
+    branches: [ "main" ]
+    paths:
+      - "docs/**"
+      - ".github/workflows/gh-pages.yml"
+  workflow_dispatch:
+
+# Grant the workflow the permissions Pages deployment needs.
+permissions:
+  contents: "read"
+  pages: "write"
+  id-token: "write"
+
+# Ensure only one deployment runs at a time.
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: "Validate & bundle the site"
+    runs-on: ubuntu-latest
+    steps:
+      - name: "Checkout repository"
+        uses: actions/checkout@v7
+
+      - name: "Validate the site bundle"
+        run: |
+          # The gate mirrors the repository's own assumption-first
+          # philosophy: fail the deploy loudly instead of shipping a
+          # broken page.
+          test -f docs/index.html || { echo "::error::docs/index.html is missing"; exit 1; }
+          grep -q "</html>" docs/index.html || { echo "::error::docs/index.html is truncated"; exit 1; }
+          # Every asset the page references must exist in the bundle.
+          grep -oE '(src|href)="[^"#]+"' docs/index.html \
+            | sed -E 's/^(src|href)="//; s/"$//' \
+            | grep -vE '^(https?:|mailto:|#|data:)' \
+            | while read -r asset; do
+                test -f "docs/$asset" || { echo "::error::docs/$asset referenced but missing"; exit 1; }
+              done
+          # The SEO surface must ship with the bundle.
+          test -f docs/robots.txt || { echo "::error::docs/robots.txt is missing"; exit 1; }
+          test -f docs/sitemap.xml || { echo "::error::docs/sitemap.xml is missing"; exit 1; }
+          echo "Site bundle validated: entrypoint and assets are all present."
+
+      - name: "Configure GitHub Pages"
+        uses: actions/configure-pages@v6
+        with:
+          enablement: true
+
+      - name: "Upload Pages artifact"
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: "docs"
+
+  deploy:
+    name: "Deploy to GitHub Pages"
+    needs: "build"
+    runs-on: ubuntu-latest
+    environment:
+      name: "github-pages"
+      url: "${{ steps.deployment.outputs.page_url }}"
+    steps:
+      - name: "Deploy to GitHub Pages"
+        id: "deployment"
+        uses: actions/deploy-pages@v4

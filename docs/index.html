@@ -1,0 +1,1741 @@
+<!DOCTYPE html>
+<html data-theme="light" lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1" name="viewport">
+  <title>Advanced Vision Architecture Classification and Analysis Pipeline | PyTorch Research Suite</title>
+  <meta content="Official project site for the Advanced Vision Architecture Classification and Analysis Pipeline by Hossam Magdy Balaha — a production-grade PyTorch pipeline for image classification with Vision Transformers and 30+ architectures: a configurable training grid, integrated Explainable AI, and a 17-phase analysis suite, all driven by one configuration file."
+        name="description">
+  <meta content="Hossam Magdy Balaha" name="author">
+  <meta content="vision transformer, image classification, PyTorch, explainable AI, model calibration, uncertainty quantification, selective prediction, model fusion, medical image analysis"
+        name="keywords">
+  <meta content="Advanced Vision Architecture Classification and Analysis Pipeline" property="og:title">
+  <meta content="A production-grade PyTorch pipeline for image classification with Vision Transformers and 30+ architectures — training grid, integrated XAI, and a 17-phase analysis suite, driven by one configuration file."
+        property="og:description">
+  <meta content="website" property="og:type">
+  <link href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👁</text></svg>"
+        rel="icon">
+  <script>
+    // Apply the color theme BEFORE first paint (no flash of wrong theme).
+    // The LIGHT theme is the default; a visitor's saved choice always wins.
+    (function () {
+      var theme = "light";
+      try {
+        var saved = localStorage.getItem("avacap-theme");
+        if (saved === "dark" || saved === "light") {
+          theme = saved;
+        }
+      } catch (e) { /* storage unavailable — stay on the default */
+      }
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
+  <style>
+    /* ════════════════════════════════════════════════════════════════
+       THEME TOKENS — the light theme is the default (:root); the dark
+       theme overrides every token via [data-theme="dark"]. Every color
+       below is a token: no component hardcodes a color, so switching
+       the attribute re-themes the whole page at once.
+       ════════════════════════════════════════════════════════════════ */
+    :root {
+      --maxw: 68rem;
+      --radius: 14px;
+      --bg: #f6f8fb;
+      --bg-soft: #edf2f8;
+      --bg-header: rgba(246, 248, 251, 0.94);
+      --bg-footer: #e9eef5;
+      --bg-code: #f2f6fb;
+      --code-text: #33465f;
+      --card: #ffffff;
+      --card-hover: #f7fafd;
+      --line: #d8e2ee;
+      --text: #1b2534;
+      --muted: #5b6b83;
+      --accent: #0d9488;
+      --accent-soft: rgba(13, 148, 136, 0.10);
+      --accent-line: rgba(13, 148, 136, 0.38);
+      --amber: #b45309;
+      --amber-soft: rgba(180, 83, 9, 0.09);
+      --amber-line: rgba(180, 83, 9, 0.34);
+      --green: #047857;
+      --green-soft: rgba(4, 120, 87, 0.09);
+      --green-line: rgba(4, 120, 87, 0.34);
+      --violet: #6d28d9;
+      --violet-soft: rgba(109, 40, 217, 0.09);
+      --pink: #be185d;
+      --pink-soft: rgba(190, 24, 93, 0.09);
+      --muted-tag: #55657d;
+      --shadow: 0 20px 45px rgba(23, 42, 74, 0.14);
+      --hero-tint-1: radial-gradient(1100px 480px at 80% -10%, rgba(13, 148, 136, 0.10), transparent 60%);
+      --hero-tint-2: radial-gradient(900px 420px at 12% 8%, rgba(109, 40, 217, 0.07), transparent 55%);
+      --cover-grad: linear-gradient(160deg, #ffffff 0%, #f0f5fb 55%, #e7eef8 100%);
+      --stat-bg: rgba(23, 42, 74, 0.045);
+      --spine-grad: linear-gradient(180deg, #14b8a6, #0f766e 55%, #115e59);
+      --phase-bar: linear-gradient(90deg, var(--accent), transparent 70%);
+      --support-grad: linear-gradient(165deg, rgba(255, 221, 0, 0.10), var(--card) 60%);
+      --support-line: rgba(180, 140, 0, 0.35);
+      --qr-line: rgba(180, 140, 0, 0.45);
+    }
+
+    html[data-theme="dark"] {
+      --bg: #0b1220;
+      --bg-soft: #0f1828;
+      --bg-header: rgba(11, 18, 32, 0.92);
+      --bg-footer: #0a101c;
+      --bg-code: #0a1424;
+      --code-text: #c4d4ec;
+      --card: #131d31;
+      --card-hover: #17223a;
+      --line: #22304d;
+      --text: #dde6f2;
+      --muted: #93a4c0;
+      --accent: #2dd4bf;
+      --accent-soft: rgba(45, 212, 191, 0.12);
+      --accent-line: rgba(45, 212, 191, 0.42);
+      --amber: #f5b544;
+      --amber-soft: rgba(245, 181, 68, 0.12);
+      --amber-line: rgba(245, 181, 68, 0.40);
+      --green: #3ecf8e;
+      --green-soft: rgba(62, 207, 142, 0.12);
+      --green-line: rgba(62, 207, 142, 0.40);
+      --violet: #a78bfa;
+      --violet-soft: rgba(167, 139, 250, 0.13);
+      --pink: #f472b6;
+      --pink-soft: rgba(244, 114, 182, 0.12);
+      --muted-tag: #93a4c0;
+      --shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      --hero-tint-1: radial-gradient(1100px 480px at 80% -10%, rgba(45, 212, 191, 0.13), transparent 60%);
+      --hero-tint-2: radial-gradient(900px 420px at 12% 8%, rgba(167, 139, 250, 0.10), transparent 55%);
+      --cover-grad: linear-gradient(160deg, #16223a 0%, #0f1a2f 55%, #0c1526 100%);
+      --stat-bg: rgba(255, 255, 255, 0.03);
+      --spine-grad: linear-gradient(180deg, #2dd4bf, #137a6d 55%, #0b3a34);
+      --phase-bar: linear-gradient(90deg, var(--accent), transparent 70%);
+      --support-grad: linear-gradient(165deg, rgba(255, 221, 0, 0.05), var(--card) 60%);
+      --support-line: rgba(255, 221, 0, 0.22);
+      --qr-line: rgba(255, 221, 0, 0.3);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    /* ── Header ────────────────────────────────────────────────── */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--bg-header);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .header-inner {
+      max-width: var(--maxw);
+      margin: 0 auto;
+      padding: 0.7rem 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.98rem;
+      letter-spacing: 0.01em;
+    }
+
+    .brand .logo {
+      font-size: 1.45rem;
+      line-height: 1;
+    }
+
+    .brand small {
+      display: block;
+      font-weight: 500;
+      font-size: 0.7rem;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .nav {
+      margin-left: auto;
+      display: flex;
+      gap: 0.15rem;
+      flex-wrap: wrap;
+    }
+
+    .nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.86rem;
+      padding: 0.4rem 0.6rem;
+      border-radius: 8px;
+      transition: color 0.15s ease, background 0.15s ease;
+    }
+
+    .nav a:hover {
+      color: var(--text);
+      background: var(--card);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 2.3rem;
+      height: 2.3rem;
+      font-size: 1.05rem;
+      line-height: 1;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+
+    .theme-toggle:hover {
+      background: var(--card-hover);
+      transform: translateY(-1px);
+    }
+
+    /* The icons swap with the theme: show 🌙 while light (click → dark),
+       ☀️ while dark (click → light). */
+    .theme-toggle .icon-sun {
+      display: none;
+    }
+
+    html[data-theme="dark"] .theme-toggle .icon-sun {
+      display: inline;
+    }
+
+    html[data-theme="dark"] .theme-toggle .icon-moon {
+      display: none;
+    }
+
+    .header-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: #24292e;
+      color: #fff;
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-decoration: none;
+      padding: 0.45rem 0.85rem;
+      border-radius: 9px;
+      border: 1px solid #3a4149;
+      transition: background 0.15s ease;
+    }
+
+    .header-cta:hover {
+      background: #30363d;
+    }
+
+    /* ── Layout helpers ───────────────────────────────────────── */
+    .wrap {
+      max-width: var(--maxw);
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+
+    section {
+      padding: clamp(2.6rem, 6vw, 4.2rem) 0;
+    }
+
+    section:nth-of-type(even) {
+      background: var(--bg-soft);
+    }
+
+    .kicker {
+      display: inline-block;
+      color: var(--accent);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      margin-bottom: 0.6rem;
+    }
+
+    h2 {
+      margin: 0 0 0.75rem;
+      font-size: clamp(1.45rem, 3.6vw, 2.1rem);
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+    }
+
+    h3 {
+      margin: 0 0 0.4rem;
+      font-size: 1.02rem;
+    }
+
+    .section-lead {
+      color: var(--muted);
+      max-width: 46rem;
+      margin: 0 0 1.8rem;
+      font-size: 1.0rem;
+    }
+
+    /* ── Hero ──────────────────────────────────────────────────── */
+    .hero {
+      padding: clamp(3rem, 8vw, 5.5rem) 0 clamp(2.6rem, 6vw, 4rem);
+      background: var(--hero-tint-1), var(--hero-tint-2), var(--bg);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+      gap: clamp(1.6rem, 4vw, 3.2rem);
+      align-items: center;
+    }
+
+    .volume-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--amber);
+      background: var(--amber-soft);
+      border: 1px solid var(--amber-line);
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.32rem 0.9rem;
+      margin-bottom: 1.1rem;
+    }
+
+    .hero h1 {
+      margin: 0 0 0.5rem;
+      font-size: clamp(1.85rem, 5vw, 3.15rem);
+      line-height: 1.14;
+      letter-spacing: -0.015em;
+    }
+
+    .hero h1 .thin {
+      font-weight: 400;
+      color: var(--accent);
+    }
+
+    .hero .subtitle {
+      color: var(--muted);
+      font-size: clamp(1rem, 2.4vw, 1.18rem);
+      margin: 0 0 1.15rem;
+      max-width: 38rem;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin: 0 0 1.6rem;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.42rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 0.36rem 0.85rem;
+    }
+
+    .pill .dot {
+      width: 0.5rem;
+      height: 0.5rem;
+      border-radius: 50%;
+    }
+
+    .buy-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.7rem;
+      margin-bottom: 1.15rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      font-weight: 700;
+      text-decoration: none;
+      border-radius: 11px;
+      padding: 0.78rem 1.35rem;
+      font-size: 0.95rem;
+      transition: transform 0.12s ease, filter 0.15s ease, background 0.15s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.07);
+    }
+
+    .btn-paperback {
+      background: #f5b544;
+      color: #1a1305;
+    }
+
+    .btn-hardcover {
+      background: #3ecf8e;
+      color: #062014;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--line);
+    }
+
+    .btn-ghost:hover {
+      background: var(--card);
+    }
+
+    .btn-coffee {
+      background: #ffdd00;
+      color: #1f1a00;
+    }
+
+    .isbn-note {
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin: 0;
+    }
+
+    .isbn-note code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--text);
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 0.06rem 0.38rem;
+      font-size: 0.8rem;
+    }
+
+    /* Book cover mock (pure CSS, no external images) */
+    .cover-card {
+      position: relative;
+      border-radius: 18px;
+      background: var(--cover-grad);
+      border: 1px solid var(--line);
+      padding: clamp(1.3rem, 3vw, 2.1rem);
+      box-shadow: var(--shadow);
+    }
+
+    .cover-card::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 9px;
+      border-radius: 18px 0 0 18px;
+      background: var(--spine-grad);
+    }
+
+    .cover-tag {
+      color: var(--accent);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      margin: 0 0 0.4rem;
+    }
+
+    .cover-card h2 {
+      font-size: clamp(1.15rem, 2.6vw, 1.55rem);
+      margin: 0 0 0.35rem;
+    }
+
+    .cover-card .vol {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin: 0 0 1.1rem;
+    }
+
+    .cover-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.6rem;
+    }
+
+    .cover-stat {
+      background: var(--stat-bg);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 0.6rem 0.75rem;
+    }
+
+    .cover-stat b {
+      display: block;
+      font-size: 1.18rem;
+      color: var(--accent);
+    }
+
+    .cover-stat span {
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .cover-footer {
+      margin: 1.1rem 0 0;
+      padding-top: 0.9rem;
+      border-top: 1px dashed var(--line);
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    /* ── Quick facts strip ─────────────────────────────────────── */
+    .facts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+      gap: 0.75rem;
+    }
+
+    .fact {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 1.05rem 1.1rem;
+      text-align: center;
+    }
+
+    .fact b {
+      display: block;
+      font-size: 1.6rem;
+      color: var(--accent);
+      line-height: 1.2;
+    }
+
+    .fact span {
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    /* ── Feature cards ─────────────────────────────────────────── */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+      gap: 0.9rem;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.35rem;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .card:hover {
+      border-color: var(--accent-line);
+      background: var(--card-hover);
+    }
+
+    .card .icon {
+      font-size: 1.5rem;
+      margin-bottom: 0.5rem;
+      display: block;
+    }
+
+    .card p {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin: 0.25rem 0 0;
+    }
+
+    /* ── Lists ─────────────────────────────────────────────────── */
+    .check-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+      gap: 0.55rem 1.4rem;
+    }
+
+    .check-list li {
+      position: relative;
+      padding-left: 1.55rem;
+      color: var(--text);
+      font-size: 0.94rem;
+    }
+
+    .check-list li::before {
+      content: "✓";
+      position: absolute;
+      left: 0;
+      top: 0.02rem;
+      width: 1.1rem;
+      height: 1.1rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      font-weight: 800;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border-radius: 50%;
+    }
+
+    .check-list code, .chapter .meta code, .phase code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.84em;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border-radius: 5px;
+      padding: 0.08rem 0.35rem;
+    }
+
+    /* ── Chapter guide ─────────────────────────────────────────── */
+    .chapter {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 1.1rem 1.35rem;
+      padding: 1.35rem 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .chapter:last-of-type {
+      border-bottom: none;
+    }
+
+    .chapter .num {
+      width: 2.9rem;
+      height: 2.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 1.05rem;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent-line);
+    }
+
+    .chapter .meta {
+      color: var(--muted);
+      font-size: 0.86rem;
+      margin: 0.3rem 0 0;
+    }
+
+    .chapter .meta b {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .chapter p {
+      margin: 0.3rem 0 0;
+      color: var(--text);
+      font-size: 0.94rem;
+    }
+
+    /* ── Learning path ─────────────────────────────────────────── */
+    .path-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+      gap: 0.9rem;
+    }
+
+    .phase {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.3rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .phase::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--phase-bar);
+    }
+
+    .phase .weeks {
+      color: var(--accent);
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .phase ul {
+      margin: 0.6rem 0 0;
+      padding-left: 1.1rem;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .phase ul li {
+      margin-bottom: 0.25rem;
+    }
+  </style>
+  <style>
+    /* ── Series roadmap ────────────────────────────────────────── */
+    .series {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 16.5rem), 1fr));
+      gap: 0.9rem;
+    }
+
+    .vol-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 1.35rem 1.35rem 1.15rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .vol-card.current {
+      border-color: var(--amber-line);
+      background: var(--amber-soft);
+    }
+
+    .vol-badge {
+      align-self: flex-start;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      border-radius: 999px;
+      padding: 0.25rem 0.75rem;
+    }
+
+    .vol-badge.available {
+      background: var(--green-soft);
+      color: var(--green);
+      border: 1px solid var(--green-line);
+    }
+
+    .vol-badge.progress {
+      background: var(--amber-soft);
+      color: var(--amber);
+      border: 1px solid var(--amber-line);
+    }
+
+    .vol-badge.planned {
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--line);
+    }
+
+    .vol-card h3 {
+      font-size: 1.02rem;
+      margin: 0.2rem 0 0;
+    }
+
+    .vol-num {
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .vol-card p {
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin: 0;
+    }
+
+    .vol-card .tagline {
+      font-style: italic;
+      color: var(--text);
+    }
+
+    .vol-card .vol-link {
+      margin-top: auto;
+      padding-top: 0.7rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    /* ── Author ────────────────────────────────────────────────── */
+    .author-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+      gap: clamp(1.4rem, 4vw, 2.8rem);
+      align-items: start;
+    }
+
+    .author-grid p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .author-grid p strong {
+      color: var(--text);
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.6rem;
+    }
+
+    .metric {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 0.8rem 0.9rem;
+    }
+
+    .metric b {
+      display: block;
+      font-size: 1.25rem;
+      color: var(--accent);
+    }
+
+    .metric span {
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    /* ── Featured projects ─────────────────────────────────────── */
+    .projects {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+      gap: 0.9rem;
+    }
+
+    .project {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.3rem;
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+    }
+
+    .project:hover {
+      border-color: var(--accent-line);
+      background: var(--card-hover);
+      transform: translateY(-2px);
+    }
+
+    .project .tag {
+      align-self: flex-start;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      border-radius: 6px;
+      padding: 0.2rem 0.55rem;
+    }
+
+    .tag.book {
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .tag.library {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .tag.ide {
+      background: var(--violet-soft);
+      color: var(--violet);
+    }
+
+    .tag.education {
+      background: var(--pink-soft);
+      color: var(--pink);
+    }
+
+    .tag.research {
+      background: var(--violet-soft);
+      color: var(--violet);
+    }
+
+    .tag.suite {
+      background: var(--green-soft);
+      color: var(--green);
+    }
+
+    .tag.games {
+      background: var(--card);
+      color: var(--muted-tag);
+      border: 1px solid var(--line);
+    }
+
+    .project h3 {
+      margin: 0.1rem 0 0;
+      font-size: 0.99rem;
+    }
+
+    .project p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.86rem;
+      flex: 1;
+    }
+
+    .project .links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-top: 0.3rem;
+    }
+
+    .project .links a {
+      color: var(--accent);
+      font-size: 0.83rem;
+      font-weight: 600;
+      text-decoration: none;
+      border-bottom: 1px dotted var(--accent-line);
+    }
+
+    .project .links a:hover {
+      border-bottom-style: solid;
+    }
+
+    /* ── Citation ──────────────────────────────────────────────── */
+    .cite-box {
+      background: var(--bg-code);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .cite-box .cite-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.8rem;
+      flex-wrap: wrap;
+      padding: 0.8rem 1.15rem;
+      border-bottom: 1px solid var(--line);
+      background: var(--card);
+    }
+
+    .cite-box .cite-head span {
+      color: var(--muted);
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .copy-btn {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-line);
+      border-radius: 8px;
+      padding: 0.4rem 0.95rem;
+      cursor: pointer;
+      transition: filter 0.15s ease;
+    }
+
+    .copy-btn:hover {
+      filter: brightness(1.1);
+    }
+
+    .cite-box pre {
+      margin: 0;
+      padding: 1.1rem 1.15rem 1.2rem;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.83rem;
+      line-height: 1.6;
+      color: var(--code-text);
+    }
+
+    .cite-alt {
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin-top: 0.9rem;
+    }
+
+    .cite-alt a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .cite-alt a:hover {
+      text-decoration: underline;
+    }
+
+    /* ── Support ───────────────────────────────────────────────── */
+    .support-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+      gap: clamp(1.4rem, 4vw, 2.6rem);
+      align-items: center;
+    }
+
+    .support-card {
+      background: var(--support-grad);
+      border: 1px solid var(--support-line);
+      border-radius: var(--radius);
+      padding: 1.4rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.9rem;
+      text-align: center;
+    }
+
+    .support-card img {
+      width: min(100%, 9.5rem);
+      height: auto;
+      border-radius: 10px;
+      border: 1px solid var(--qr-line);
+      background: #fff;
+      padding: 0.35rem;
+    }
+
+    .support-card .qr-caption {
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    .support-note {
+      color: var(--muted);
+      font-size: 0.86rem;
+      margin-top: 0.35rem;
+    }
+
+    /* ── Footer ────────────────────────────────────────────────── */
+    .site-footer {
+      border-top: 1px solid var(--line);
+      background: var(--bg-footer);
+      padding: 2.2rem 0 2.6rem;
+      font-size: 0.86rem;
+    }
+
+    .footer-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+      gap: 1.4rem;
+      margin-bottom: 1.6rem;
+    }
+
+    .footer-grid h4 {
+      margin: 0 0 0.6rem;
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text);
+    }
+
+    .footer-grid a {
+      display: block;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 0.18rem 0;
+    }
+
+    .footer-grid a:hover {
+      color: var(--accent);
+    }
+
+    .footer-bottom {
+      border-top: 1px solid var(--line);
+      padding-top: 1.3rem;
+      color: var(--muted);
+      font-size: 0.8rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem 1.5rem;
+      justify-content: space-between;
+    }
+
+    /* ── Responsive collapse ───────────────────────────────────── */
+    @media (max-width: 900px) {
+      .hero-grid, .author-grid, .support-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .cover-card {
+        order: -1;
+      }
+
+      .nav {
+        order: 3;
+        width: 100%;
+        justify-content: center;
+      }
+
+      .nav a {
+        font-size: 0.8rem;
+        padding: 0.35rem 0.5rem;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .metrics {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .facts {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .chapter {
+        grid-template-columns: 1fr;
+        gap: 0.7rem;
+      }
+
+      .buy-row .btn {
+        flex: 1 1 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="#top">
+      <span class="logo">👁</span>
+      <span>
+          Advanced Vision Architecture Pipeline
+          <small>Classification &amp; Analysis · Project Site</small>
+        </span>
+    </a>
+    <nav aria-label="Sections" class="nav">
+      <a href="#overview">Overview</a>
+      <a href="#phases">Phases</a>
+      <a href="#docs">Docs</a>
+      <a href="#author">Author</a>
+      <a href="#projects">Projects</a>
+      <a href="#cite">Cite</a>
+      <a href="#support">Support</a>
+    </nav>
+    <div class="header-actions">
+      <button aria-label="Toggle light / dark theme" class="theme-toggle" id="theme-toggle" title="Toggle light / dark theme"
+              type="button">
+        <span aria-hidden="true" class="icon-moon">🌙</span>
+        <span aria-hidden="true" class="icon-sun">☀️</span>
+      </button>
+      <a class="header-cta"
+         href="https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline"
+         rel="noopener" target="_blank">
+        <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 16 16" width="16">
+          <path
+              d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/>
+        </svg>
+        GitHub
+      </a>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <!-- ── Hero ─────────────────────────────────────────────── -->
+  <section class="hero" id="overview">
+    <div class="wrap hero-grid">
+      <div>
+        <span class="volume-eyebrow">✦ Release 2026-12-07 · PyTorch Research Pipeline</span>
+        <h1>
+          Advanced Vision Architecture<br>
+          <span class="thin">Classification &amp; Analysis Pipeline</span>
+        </h1>
+        <p class="subtitle">
+          A production-grade PyTorch pipeline for image classification with
+          <strong>Vision Transformers</strong> and 30+ architectures — one
+          configuration file drives the training grid, the integrated
+          Explainable AI battery, and a rigorous 17-phase analysis suite.
+          From raw training runs to calibrated, uncertainty-aware,
+          Pareto-optimized conclusions, with no shortcuts.
+        </p>
+        <div aria-label="Highlights" class="pill-row" role="list">
+          <span class="pill"><span class="dot"
+                                   style="background:var(--accent);"></span> 21 Standalone Phase Scripts</span>
+          <span class="pill"><span class="dot" style="background:var(--amber);"></span> 30+ Architectures</span>
+          <span class="pill"><span class="dot" style="background:var(--green);"></span> 18 XAI Techniques</span>
+          <span class="pill"><span class="dot" style="background:var(--violet);"></span> 6 Fusion Mechanisms</span>
+        </div>
+        <div class="buy-row">
+          <a class="btn btn-paperback"
+             href="https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline"
+             rel="noopener" target="_blank">🚀 Get Started on GitHub</a>
+          <a class="btn btn-hardcover"
+             href="https://advanced-vision-architecture-classification-and-analysis-pipeline.readthedocs.io/"
+             rel="noopener" target="_blank">📖 Read the Docs</a>
+          <a class="btn btn-ghost" href="#cite">⭐ Cite the Pipeline</a>
+        </div>
+        <p class="isbn-note">
+          Python <code>3.9+</code> · PyTorch <code>2.0+</code> · CUDA-accelerated ·
+          Every phase driven by <code>config.pytorch.yaml</code>
+        </p>
+      </div>
+
+      <aside aria-label="At a glance" class="cover-card">
+        <p class="cover-tag">At a glance</p>
+        <h2>Configurable. Explainable. Rigorous.</h2>
+        <p class="vol">ViTs · CNNs · KANs · Quantum-inspired hybrids · timm weights</p>
+        <div class="cover-stats">
+          <div class="cover-stat"><b>17</b><span>Numbered analysis phases</span></div>
+          <div class="cover-stat"><b>21</b><span>Standalone phase scripts</span></div>
+          <div class="cover-stat"><b>30+</b><span>Supported architectures</span></div>
+          <div class="cover-stat"><b>18</b><span>Integrated XAI techniques</span></div>
+        </div>
+        <p class="cover-footer">One configuration source drives every phase —
+          the experiment grid trains, aggregates, and then the analysis
+          suite takes over: calibration, robustness, uncertainty,
+          cartography, selective prediction, and Pareto trade-offs.</p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ── Why this pipeline ───────────────────────────────── -->
+  <section id="features">
+    <div class="wrap">
+      <span class="kicker">Why this pipeline stands out</span>
+      <h2>Tired of one-off notebooks that never reproduce?</h2>
+      <p class="section-lead">
+        This is not a demo notebook. It is a complete research
+        infrastructure — a configurable training grid, an explainability
+        battery, and a multi-phase evaluation framework, engineered so
+        every experiment chain from raw run to final conclusion is
+        auditable and reproducible.
+      </p>
+      <div class="grid-2">
+        <article class="card">
+          <span class="icon">🎯</span>
+          <h3>A Configurable Training Grid</h3>
+          <p>Model × optimizer × loss × seed grids with checkpoints, early
+            stopping, AMP, EMA, MixUp/CutMix, and advanced optimizers
+            (Lion, Prodigy, Schedule-Free) — 30+ architectures from
+            standard ViTs to quantum-inspired hybrids, with ImageNet
+            weight initialization for fast convergence.</p>
+        </article>
+        <article class="card">
+          <span class="icon">🔍</span>
+          <h3>Explainable by Default</h3>
+          <p>Integrated XAI on every best run: Grad-CAM, RISE, Integrated
+            Gradients, and the full 18-technique CAM suite — applied to
+            single images or across the dataset, with artifacts exported
+            beside the models that produced them.</p>
+        </article>
+        <article class="card">
+          <span class="icon">🔬</span>
+          <h3>A Complete Analysis Suite</h3>
+          <p>Calibration, robustness perturbations, latent embeddings,
+            cross-experiment statistics, threshold optimization, ablation
+            decomposition, uncertainty decomposition, dataset cartography,
+            selective prediction, ordinal agreement, and accuracy-efficiency
+            Pareto fronts — 17 phases, each a standalone script.</p>
+        </article>
+        <article class="card">
+          <span class="icon">⚙️</span>
+          <h3>Configuration-Driven Research</h3>
+          <p>Every phase reads one <code>config.pytorch.yaml</code>
+            through a single <code>--config</code> flag. New behavior lands
+            behind a new YAML key with a sensible default, so sections can
+            be omitted entirely and the pipeline still runs — and
+            <code>scripts/VerifyConfig.py</code> validates it before you
+            burn a single GPU-hour.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── What's inside ───────────────────────────────────── -->
+  <section id="contents">
+    <div class="wrap">
+      <span class="kicker">What's inside the repository</span>
+      <h2>Everything between a dataset and a defensible conclusion</h2>
+      <div class="facts" style="margin-bottom: 1.8rem;">
+        <div class="fact"><b>21</b><span>Phase scripts</span></div>
+        <div class="fact"><b>30+</b><span>Architectures</span></div>
+        <div class="fact"><b>18</b><span>XAI techniques</span></div>
+        <div class="fact"><b>6</b><span>Fusion mechanisms</span></div>
+        <div class="fact"><b>1</b><span>Configuration file</span></div>
+      </div>
+      <ul class="check-list">
+        <li><b>The training grid</b> — multi-seed, multi-model experiment runs with mixed precision, EMA, Mixup/CutMix,
+          and topological losses
+        </li>
+        <li><b>Integrated XAI</b> — Grad-CAM, RISE, Integrated Gradients, and the full CAM suite on the best runs</li>
+        <li><b>Calibration &amp; uncertainty</b> — ECE, reliability diagrams, aleatoric/epistemic decomposition across
+          the seed ensemble
+        </li>
+        <li><b>Robustness</b> — perturbation sweeps with optional seeded stratified subset sampling</li>
+        <li><b>Representations</b> — latent embeddings with t-SNE/UMAP and clustering</li>
+        <li><b>Statistics</b> — paired bootstrap tests across experiments, matched-pair ablation decomposition with
+          confidence intervals
+        </li>
+        <li><b>Dataset quality</b> — cartography planes and label-noise candidates for manual review</li>
+        <li><b>Selective prediction</b> — risk-coverage curves, AURC/E-AURC, coverage at target accuracy</li>
+        <li><b>Ordinal agreement</b> — weighted kappa family and error-distance profiles for ordered class sets</li>
+        <li><b>Efficiency</b> — inference profiling and cross-model accuracy-vs-efficiency Pareto fronts</li>
+        <li><b>The alternative track</b> — the model-zoo study and the top-K fusion study (six probability-level
+          mechanisms)
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ── Phase guide ─────────────────────────────────────── -->
+  <section id="phases">
+    <div class="wrap">
+      <span class="kicker">The phase structure</span>
+      <h2>Train, aggregate, explain, evaluate — in numbered phases</h2>
+      <p class="section-lead">
+        Every phase is a self-contained script that chains automatically:
+        later phases resolve their inputs from <code>RawResults.csv</code>
+        and the experiment artifacts. Modifications to an established phase
+        ship as <code>_Alt</code> files for side-by-side trials.
+      </p>
+      <div class="chapter">
+        <div class="num">1</div>
+        <div>
+          <h3>The Training Grid 🔥</h3>
+          <p class="meta"><b>Phase 1</b> · <code>Phase1_PyTorchPretrainedViTPipeline.py</code></p>
+          <p>The model × optimizer × loss × seed grid with checkpointing, curves, AMP/EMA/Mixup, and the per-split
+            interpretation bundle.</p>
+        </div>
+      </div>
+      <div class="chapter">
+        <div class="num">2</div>
+        <div>
+          <h3>Aggregation 📊</h3>
+          <p class="meta"><b>Phases 2A / 2B</b> · per-experiment metrics into split CSVs; multi-seed runs into factor
+            columns with mean ± standard deviation</p>
+          <p>Produces <code>RawResults.csv</code> — the artifact every later phase consumes.</p>
+        </div>
+      </div>
+      <div class="chapter">
+        <div class="num">3</div>
+        <div>
+          <h3>Explainability 🔍</h3>
+          <p class="meta"><b>Phases 3A / 3B</b> · Grad-CAM, RISE, Integrated Gradients on the best run; the advanced
+            pass across the dataset</p>
+          <p>Interpretations are exported beside the models that produced them.</p>
+        </div>
+      </div>
+      <div class="chapter">
+        <div class="num">4</div>
+        <div>
+          <h3>Core Evaluation 📈</h3>
+          <p class="meta"><b>Phases 4–9</b> · calibration, robustness, embeddings, minority-class PR curves,
+            cross-experiment statistics, efficiency profiling</p>
+          <p>The six analysis pillars around the best run and the experiment grid.</p>
+        </div>
+      </div>
+      <div class="chapter">
+        <div class="num">5</div>
+        <div>
+          <h3>Advanced Analysis 🧪</h3>
+          <p class="meta"><b>Phases 10–17</b> · threshold optimization, misclassification stability, ablation
+            decomposition, uncertainty decomposition, dataset cartography, selective prediction, Pareto fronts, ordinal
+            agreement</p>
+          <p>The post-hoc suite that turns runs into defensible conclusions.</p>
+        </div>
+      </div>
+      <div class="chapter">
+        <div class="num">A</div>
+        <div>
+          <h3>The Alternative Track 🧭</h3>
+          <p class="meta"><b>Alt Phases 1–2</b> · the model-zoo study (every architecture as its own experiment, ranked
+            with McNemar tests) and the top-K fusion study</p>
+          <p>Six probability-level fusion mechanisms: soft/hard voting, geometric, Borda, stacking, and SE-attention
+            gating.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Getting started path ─────────────────────────────── -->
+  <section id="path">
+    <div class="wrap">
+      <span class="kicker">Get started in three steps</span>
+      <h2>From clone to analysis suite</h2>
+      <div class="path-grid">
+        <div class="phase">
+          <span class="weeks">Step 1 · Minutes</span>
+          <h3>Install &amp; Configure</h3>
+          <ul>
+            <li>Python 3.9+, virtual environment, <code>pip install -r requirements.txt</code></li>
+            <li>Point <code>config.pytorch.yaml</code> at your dataset</li>
+            <li>Validate with <code>python scripts/VerifyConfig.py</code></li>
+          </ul>
+        </div>
+        <div class="phase">
+          <span class="weeks">Step 2 · Hours</span>
+          <h3>Train the Grid</h3>
+          <ul>
+            <li>Run Phase 1 — the experiment grid trains</li>
+            <li>Aggregate with Phases 2A/2B</li>
+            <li>Monitor per-run metrics and checkpoints</li>
+          </ul>
+        </div>
+        <div class="phase">
+          <span class="weeks">Step 3 · On Demand</span>
+          <h3>Analyze Everything</h3>
+          <ul>
+            <li>Run any analysis phase — inputs resolve automatically</li>
+            <li>Explain the best run with 3A/3B</li>
+            <li>Study the model zoo and fuse the top-K</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Documentation ───────────────────────────────────── -->
+  <section id="docs">
+    <div class="wrap">
+      <span class="kicker">The documentation</span>
+      <h2>Two documentation surfaces, one repository</h2>
+      <p class="section-lead">
+        The exhaustive references stay in the repository (README,
+        ARCHITECTURE, Commands). The guided onboarding lives here.
+      </p>
+      <div class="grid-2">
+        <article class="card">
+          <span class="icon">📖</span>
+          <h3>ReadTheDocs Handbook</h3>
+          <p>The guided entry: <em>Getting Started</em> (install, dataset
+            layouts, first run, troubleshooting) and the <em>Phase
+              Inventory</em> — every script's inputs, outputs, and
+            configuration section. Built with Sphinx, MyST, and the Furo
+            theme from the repository's own <code>docs/</code>.</p>
+          <p><a href="https://advanced-vision-architecture-classification-and-analysis-pipeline.readthedocs.io/"
+                rel="noopener" style="color:var(--accent);font-weight:600;text-decoration:none;border-bottom:1px dotted var(--accent-line);"
+                target="_blank">Open
+            the handbook →</a></p>
+        </article>
+        <article class="card">
+          <span class="icon">🌐</span>
+          <h3>This Project Site</h3>
+          <p>The page you are reading — a static landing site published to
+            GitHub Pages on every push to <code>main</code> that touches
+            <code>docs/</code>: the overview, the phase guide, the author's
+            featured projects, and the support page. No build step, no
+            tracking.</p>
+          <p><a
+              href="https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/tree/main/docs"
+              rel="noopener" style="color:var(--accent);font-weight:600;text-decoration:none;border-bottom:1px dotted var(--accent-line);"
+              target="_blank">Browse
+            the site sources →</a></p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Author ──────────────────────────────────────────── -->
+  <section id="author">
+    <div class="wrap author-grid">
+      <div>
+        <span class="kicker">About the author</span>
+        <h2>Hossam Magdy Balaha</h2>
+        <p>
+          <strong>Hossam Magdy Balaha</strong> is a Ph.D. candidate in the
+          Bioengineering Department at the J.B. Speed School of Engineering,
+          University of Louisville, USA, where he serves as a Graduate
+          Teaching Assistant in AI, Machine Learning, and Medical Image
+          Analysis. He concurrently serves as an Assistant Lecturer at
+          Mansoura University, Egypt.
+        </p>
+        <p>
+          Recognized among the <strong>Top 2% of Scientists Globally</strong> by
+          Stanford University and Elsevier (2025 &amp; 2026), his research
+          focuses on applying deep learning and sound statistical methods to
+          medical image analysis — explainable AI, uncertainty quantification,
+          and reproducible evaluation. He is a Senior Full Stack Developer
+          and AI Engineer, a published author, and a named inventor on a US
+          patent for AI-based cervical vertebral maturation assessment.
+        </p>
+        <p>
+          <a href="https://hossambalaha.github.io/" rel="noopener" style="color: var(--accent); font-weight: 600; text-decoration: none;"
+             target="_blank">View his full CV &amp; publication
+            list →</a>
+        </p>
+      </div>
+      <div aria-label="Author metrics" class="metrics" role="list">
+        <div class="metric"><b>Top 2%</b><span>Scientists globally — Stanford &amp; Elsevier (2025, 2026)</span></div>
+        <div class="metric"><b>H-30</b><span>Hirsch index</span></div>
+        <div class="metric"><b>50+</b><span>Peer-reviewed publications</span></div>
+        <div class="metric"><b>1</b><span>US patent (AI-based CVM assessment)</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Featured projects ───────────────────────────────── -->
+  <section id="projects">
+    <div class="wrap">
+      <span class="kicker">Explore more from the author</span>
+      <h2>Featured projects &amp; repositories</h2>
+      <p class="section-lead">
+        A curated selection of the author's other pinned repositories —
+        research toolkits, books, and engineering platforms, all open on
+        GitHub.
+      </p>
+      <div class="projects">
+        <article class="project">
+          <span class="tag library">Library</span>
+          <h3>HMB Helpers Package</h3>
+          <p>Well-tested Python utility modules for computer vision, deep learning, and text analytics — supporting
+            PyTorch and TensorFlow. This pipeline's plotting, statistics, efficiency profiling, and XAI helpers come
+            from it.</p>
+          <div class="links"><a href="https://github.com/HossamBalaha/HMB-Helpers-Package" rel="noopener"
+                                target="_blank">GitHub</a><a href="https://pypi.org/project/hmb-helpers/" rel="noopener"
+                                                            target="_blank">PyPI</a><a
+              href="https://hmb-helpers-package.readthedocs.io/en/latest/" rel="noopener" target="_blank">Docs</a></div>
+        </article>
+        <article class="project">
+          <span class="tag book">Book</span>
+          <h3>Statistical Inference for AI Experiments, Vol. 1</h3>
+          <p><em>Foundations of Data and Assumption Checking</em> — the companion repository with production-ready
+            Python helper classes and capstone case studies for rigorous ML validation.</p>
+          <div class="links"><a href="https://github.com/HossamBalaha/Statistical-Inference-AI-Experiments-Vol1"
+                                rel="noopener" target="_blank">GitHub</a><a href="https://www.amazon.com/dp/B0HV22VYJ1"
+                                                                            rel="noopener" target="_blank">Paperback</a>
+          </div>
+        </article>
+        <article class="project">
+          <span class="tag book">Book</span>
+          <h3>The AI Starter Kit, Vol. 1</h3>
+          <p><em>From Data to Models with Python</em> — hands-on machine learning and deep learning foundations in the
+            same no-shortcuts style (2025).</p>
+          <div class="links"><a
+              href="https://github.com/HossamBalaha/Machine-Learning-Deep-Learning-Mastery-Volume-1-Foundations-of-Machine-Learning"
+              rel="noopener" target="_blank">GitHub</a><a href="https://www.amazon.com/dp/B0GBCFR74T" rel="noopener"
+                                                          target="_blank">Paperback</a><a
+              href="https://www.amazon.com/dp/B0G6YQGL1F" rel="noopener" target="_blank">Kindle</a></div>
+        </article>
+        <article class="project">
+          <span class="tag ide">IDE</span>
+          <h3>Praxam</h3>
+          <p>The browser &amp; desktop polyglot IDE — Python first, plus 29+ languages, with local-first execution, live
+            variable inspection, and collaboration rooms.</p>
+          <div class="links"><a href="https://github.com/HossamBalaha/Praxam" rel="noopener" target="_blank">GitHub</a>
+          </div>
+        </article>
+        <article class="project">
+          <span class="tag education">Education</span>
+          <h3>AnatoLab</h3>
+          <p>A browser &amp; desktop 3D anatomy and physiology study environment — a real-body 3D atlas, 81 interactive
+            physiology labs, five quiz modes, and a zero-config classroom.</p>
+          <div class="links"><a href="https://github.com/HossamBalaha/AnatoLab" rel="noopener"
+                                target="_blank">GitHub</a></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Citation ────────────────────────────────────────── -->
+  <section id="cite">
+    <div class="wrap">
+      <span class="kicker">Cite this work</span>
+      <h2>Citation</h2>
+      <p class="section-lead">
+        If this pipeline helped your research or teaching, cite it.
+        GitHub's "Cite this repository" dialog renders the machine-readable
+        <code style="font-family:inherit;">CITATION.cff</code> entry — or
+        copy the BibTeX below.
+      </p>
+      <div class="cite-box">
+        <div class="cite-head">
+          <span>BibTeX — the pipeline repository</span>
+          <button class="copy-btn" id="copy-bibtex" type="button">Copy BibTeX</button>
+        </div>
+        <pre id="bibtex-block">@software{Balaha_Advanced_Vision_Architecture_Pipeline,
+  author  = {Balaha, Hossam Magdy},
+  title   = {Advanced Vision Architecture Classification and Analysis Pipeline},
+  year    = {2026},
+  version = {2026-12-07},
+  url     = {https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline}
+}</pre>
+      </div>
+      <p class="cite-alt">
+        The machine-readable entry (with the author's ORCiD and
+        affiliation) is the repository's
+        <a href="https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/main/CITATION.cff"
+           rel="noopener" target="_blank">CITATION.cff</a>.
+      </p>
+    </div>
+  </section>
+
+  <!-- ── Support ─────────────────────────────────────────── -->
+  <section id="support">
+    <div class="wrap support-grid">
+      <div>
+        <span class="kicker">Support this work</span>
+        <h2>Buy the author a coffee ☕</h2>
+        <p style="color: var(--muted); font-size: 0.95rem;">
+          Building a production-grade research pipeline — the training
+          grid, the 17-phase analysis suite, the XAI battery, and this
+          documentation — takes hundreds of hours. Sponsoring is
+          <strong style="color: var(--text);">entirely optional</strong>:
+          the pipeline stays free for academic, research, and
+          non-commercial use whether you sponsor or not.
+        </p>
+        <div class="buy-row" style="margin-top: 1.2rem;">
+          <a class="btn btn-coffee" href="https://www.buymeacoffee.com/hossammbalaha" rel="noopener" target="_blank">☕
+            Buy Me A Coffee</a>
+          <a class="btn btn-ghost" href="https://github.com/sponsors/HossamBalaha" rel="noopener" target="_blank">💜
+            Sponsor on GitHub</a>
+        </div>
+        <p class="support-note">
+          Other ways to support: star the repository, report issues
+          through the issue tracker (see
+          <a href="https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/main/UPDATES.md"
+             rel="noopener" style="color: var(--accent);" target="_blank">UPDATES.md</a>),
+          or cite the pipeline in your next paper.
+        </p>
+      </div>
+      <aside aria-label="Support QR code" class="support-card">
+        <img alt="QR code linking to the author's Buy Me A Coffee page" height="152" src="qr-code.png" width="152">
+        <p class="qr-caption">Scan to support<br>(buymeacoffee.com/hossammbalaha)</p>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<!-- ── Footer ─────────────────────────────────────────────── -->
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <h4>The Pipeline</h4>
+        <a href="#overview">Overview</a>
+        <a href="#phases">Phase guide</a>
+        <a href="https://hossambalaha.github.io/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/sitemap.xml"
+           rel="noopener" target="_blank">Sitemap</a>
+      </div>
+      <div>
+        <h4>The Repository</h4>
+        <a href="https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline"
+           rel="noopener" target="_blank">Pipeline code</a>
+        <a href="https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/main/CHANGELOG.md"
+           rel="noopener" target="_blank">Changelog</a>
+        <a href="https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/main/UPDATES.md"
+           rel="noopener" target="_blank">Known issues</a>
+        <a href="https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/releases"
+           rel="noopener" target="_blank">Releases</a>
+      </div>
+      <div>
+        <h4>Community</h4>
+        <a href="https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/main/CONTRIBUTING.md"
+           rel="noopener" target="_blank">Contributing</a>
+        <a href="https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/main/CODE_OF_CONDUCT.md"
+           rel="noopener" target="_blank">Code of conduct</a>
+        <a href="https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/main/SECURITY.md"
+           rel="noopener" target="_blank">Security policy</a>
+        <a href="https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/issues"
+           rel="noopener" target="_blank">Report an issue</a>
+      </div>
+      <div>
+        <h4>Legal</h4>
+        <a href="https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/main/LICENSE"
+           rel="noopener" target="_blank">License (Academic &amp; Non-Commercial)</a>
+        <a href="https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/main/IP_NOTICE.md"
+           rel="noopener" target="_blank">IP notice</a>
+        <a href="https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/main/DISCLAIMER.md"
+           rel="noopener" target="_blank">Disclaimer</a>
+        <a href="#cite">Citation</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 Hossam Magdy Balaha · Code free for academic and non-commercial use · Ideas and trade dress reserved.</span>
+      <span>Project site · <a href="https://hossambalaha.github.io/" rel="noopener" style="color: var(--muted);"
+                              target="_blank">hossambalaha.github.io</a></span>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // ── Theme toggle ──────────────────────────────────────────
+  // The default is the light theme (set before first paint in
+  // <head>); this handler flips the attribute and remembers the
+  // visitor's choice across visits.
+  (function () {
+    var btn = document.getElementById("theme-toggle");
+    if (!btn) {
+      return;
+    }
+    btn.addEventListener("click", function () {
+      var next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      document.documentElement.dataset.theme = next;
+      try {
+        localStorage.setItem("avacap-theme", next);
+      } catch (e) { /* ignore */
+      }
+    });
+  })();
+
+  // ── Copy-to-clipboard for the BibTeX block ───────────────
+  (function () {
+    var btn = document.getElementById("copy-bibtex");
+    var pre = document.getElementById("bibtex-block");
+    if (!btn || !pre) {
+      return;
+    }
+    btn.addEventListener("click", function () {
+      var text = pre.textContent;
+      var done = function () {
+        btn.textContent = "Copied ✓";
+        setTimeout(function () {
+          btn.textContent = "Copy BibTeX";
+        }, 1800);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () {
+          fallback();
+        });
+      } else {
+        fallback();
+      }
+
+      function fallback() {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          done();
+        } catch (e) { /* no-op */
+        }
+        document.body.removeChild(ta);
+      }
+    });
+  })();
+</script>
+</body>
+</html>

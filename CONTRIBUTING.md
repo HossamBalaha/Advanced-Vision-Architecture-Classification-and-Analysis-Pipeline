@@ -54,12 +54,17 @@ A change is not complete until its documentation is updated:
 - Update the phase inventory and artifact-flow tables in `ARCHITECTURE.md` if a phase, a yaml section, or an
   artifact changes.
 - Update `Commands.md` if the execution sequence changes.
-- Add an entry to `CHANGELOG.md` (Keep a Changelog style, newest entries first, one section per release).
+- Update the `docs/` pages (the phase inventory table, the getting-started guide) when a phase or its
+  configuration section changes, so the ReadTheDocs handbook never drifts from the repository.
+- Add an entry to `CHANGELOG.md` (Keep a Changelog style, newest entries first, one section per release);
+  record follow-up or known-issue entries in `UPDATES.md` when the maintainer merges them.
 
 ## Submitting Changes
 
 1. Verify your change: run `python -m py_compile <ChangedFiles>.py`, then run the affected phase end to end
-   on a small configuration, and confirm the outputs are as described.
+   on a small configuration, and confirm the outputs are as described. When your change touches the
+   configuration contract or the governance files, also run `python scripts/VerifyConfig.py` and
+   `python .github/scripts/CheckRepo.py` (the same checks CI runs).
 2. Make sure you have not committed experiment outputs, checkpoints (`*.pth`, `*.pt`), datasets, or local
    paths. The `.gitignore` covers the common cases; check `git status` before committing.
 3. Write a clear commit message describing what changed and why.

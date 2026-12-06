@@ -1,0 +1,9 @@
+# The pipeline's project site — a static research landing page; nothing
+# sensitive is served. Default: allow indexing. The canonical served
+# copy lives in docs/robots.txt (the GitHub Pages web root); this root
+# copy keeps the policy visible for any other hosting of the repository.
+User-agent: *
+Allow: /
+
+# Update the host to the deployment root (GitHub Pages, custom domain, …)
+Sitemap: https://hossambalaha.github.io/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/sitemap.xml

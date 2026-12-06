@@ -1,0 +1,56 @@
+name: "📚 Documentation report"
+description: >-
+  Report a typo, an inaccurate instruction, or an outdated section in the
+  README, ARCHITECTURE.md, Commands.md, or the docs/ pages (not the phase
+  scripts).
+labels: [ "documentation" ]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for taking the time to report a documentation issue.
+        Every verified fix is recorded in
+        [`UPDATES.md`](https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/main/UPDATES.md)
+        so the README, the architecture notes, the execution guide, and
+        the published documentation stay accurate. Please check the
+        **Open / Upcoming** table there first — your finding may already
+        be tracked.
+
+  - type: input
+    id: location
+    attributes:
+      label: "Location (file and section)"
+      description: "Where the issue appears."
+      placeholder: "README.md — Execution Instructions — step 8"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: "What is incorrect?"
+      description: "Quote the sentence or command as written, then state what it should say."
+      placeholder: |
+        Written: "…"
+        Should be: "…"
+    validations:
+      required: true
+
+  - type: textarea
+    id: rationale
+    attributes:
+      label: "Why is it wrong? (optional)"
+      description: "The command output, phase artifact, or code path that supports the correction."
+
+  - type: input
+    id: version
+    attributes:
+      label: "Documentation version / date"
+      placeholder: "README dated December 2026 (release 2026-12-07)"
+
+  - type: markdown
+    attributes:
+      value: |
+        **Note:** UPDATES.md entries are added by the maintainer only
+        (single-writer policy). Your report here is the input; the
+        canonical log update follows in the linked fix.

@@ -1,0 +1,113 @@
+# Release — pipeline code releases for citation and archival.
+#
+# WHAT HAPPENS (the whole flow, end to end):
+#
+#   1. TRIGGER — pushing a `v*` tag (for example `v2026-12-07`), or a
+#      manual run (Actions → "Release" → Run workflow). Tags are expected
+#      to match the version in CITATION.cff — the release gate below
+#      verifies this, so the machine-readable citation, the archive the
+#      researcher downloads and the release page can never drift apart.
+#   2. BUILD — the repository tree (minus version-control and CI
+#      internals) is packaged as a ZIP named after the tag, plus a
+#      SHA-256 checksum file so researchers can verify their download.
+#   3. PUBLISH — a GitHub Release is created with the archive and the
+#      checksum attached. Zenodo's GitHub integration (if enabled) then
+#      archives each release and mints a DOI — the versioned citation
+#      entry in CITATION.cff already carries the repository URL; the DOI
+#      lands on the release automatically once the repository is linked.
+#
+# TAGGING A RELEASE (maintainer):
+#
+#   # 1. Bump version + date-released in CITATION.cff and add the
+#   #    CHANGELOG.md entry for the new version.
+#   git tag -a v2026-12-07 -m "Pipeline release 2026-12-07"
+#   git push origin v2026-12-07
+#
+#   # The workflow rejects a tag whose version does not match
+#   # CITATION.cff — bump the file and re-tag instead of forcing it.
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: "write"
+
+jobs:
+  release:
+    name: "Package & publish release"
+    runs-on: ubuntu-latest
+    steps:
+      - name: "Checkout repository"
+        uses: actions/checkout@v7
+
+      - name: "Set up Python"
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: "Check tag matches CITATION.cff version"
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          python - <<'PY'
+          import os, re, sys
+          from pathlib import Path
+
+          cff = Path("CITATION.cff").read_text(encoding="utf-8")
+          match = re.search(r'^version:\s*"?([0-9]+\.[0-9]+\.[0-9]+|[0-9]{4}-[0-9]{2}-[0-9]{2})"?', cff, re.M)
+          if not match:
+              print("::error::CITATION.cff has no parseable version field"); sys.exit(1)
+          cff_version = match.group(1)
+          tag = os.environ["GITHUB_REF_NAME"].lstrip("v")
+
+          print(f"CITATION.cff version: {cff_version}")
+          print(f"Release tag:         {tag}")
+          if cff_version != tag:
+              print(f"::error::Tag v{tag} does not match CITATION.cff version {cff_version}. "
+                    "Bump CITATION.cff (and CHANGELOG.md) and re-tag.")
+              sys.exit(1)
+          print("Tag and citation file agree.")
+          PY
+
+      - name: "Package the pipeline code archive"
+        run: |
+          # Archive the researcher-facing tree: the phase scripts, the
+          # configuration file, the governance files and the
+          # documentation, excluding Git metadata, CI internals and any
+          # local bytecode.
+          zip -r "Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline-${GITHUB_REF_NAME}.zip" . \
+            -x ".git/*" ".github/*" "__pycache__/*" "*.pyc" \
+               "Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline-*.zip" "SHA256SUMS.txt"
+          sha256sum "Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline-${GITHUB_REF_NAME}.zip" > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: "Create the GitHub release"
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "Pipeline ${{ github.ref_name }}"
+          body: |
+            Official release of the **Advanced Vision Architecture
+            Classification and Analysis Pipeline** — the configurable
+            training grid, the complete multi-phase evaluation suite,
+            and the project documentation (ReadTheDocs + GitHub Pages).
+
+            **Changes in this release** — see
+            [`CHANGELOG.md`](https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/main/CHANGELOG.md)
+            for the annotated history and
+            [`UPDATES.md`](https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/main/UPDATES.md)
+            for the known-issues tracker.
+
+            **Verify your download:** check the archive against the
+            attached `SHA256SUMS.txt`
+            (`sha256sum -c SHA256SUMS.txt` on Linux/macOS).
+
+            **Citation:** the machine-readable entry is in
+            [`CITATION.cff`](https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline/blob/main/CITATION.cff)
+            — GitHub's "Cite this repository" dialog renders it.
+          files: |
+            Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline-*.zip
+            SHA256SUMS.txt
+          generate_release_notes: true

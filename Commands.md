@@ -183,7 +183,13 @@ python AltPhase2_TopKFusionStudy.py
 
 ## 9. What Changed Since the Last Version
 
-See [`CHANGELOG.md`](CHANGELOG.md) for the complete account: the analysis sequence now continues after Phase11
+See [`CHANGELOG.md`](CHANGELOG.md) for the complete account. The current release (2026-12-07) adds the
+documentation and repository-governance surface: the ReadTheDocs handbook, the GitHub Pages project site, the
+funding configuration, the CI/release workflows, and the repository tooling (`scripts/VerifyConfig.py`,
+`.github/scripts/CheckRepo.py`, `tools/RunLintBudget.py`, `tools/PackageRelease.py`). The 2026-12-04 releases
+added the ordinal agreement phase (`Phase17_OrdinalAgreementAnalysis.py`), the seeded stratified robustness
+sampling mode (`Robustness.SamplingMode`), the configuration-driven dataset split (`DataSplit`), and the
+main-pipeline shutdown guard. The analysis sequence itself: the analysis sequence now continues after Phase11
 with the five new analysis phases `Phase12_AblationEffectDecomposition.py`,
 `Phase13_UncertaintyDecompositionAnalysis.py`, `Phase14_DatasetCartographyLabelNoise.py`,
 `Phase15_SelectivePredictionRiskCoverage.py`, and `Phase16_AccuracyEfficiencyParetoFront.py` (each reading its
@@ -198,3 +204,31 @@ setting moved from the command line into `config.pytorch.yaml`, and the numbered
 Phase9 with the new analysis phases `Phase10_ThresholdOptimizationAnalysis.py` and
 `Phase11_MisclassificationStabilityAnalysis.py` (both reading the optional `ThresholdAnalysis` and `ErrorStability`
 configuration sections).
+
+## 10. Verify the Configuration and the Repository (Optional but Recommended)
+
+```bash
+# Validate the pipeline configuration before the first run: essential keys,
+# types, untouched /path/to placeholders, and the smoke-test defaults.
+python scripts/VerifyConfig.py
+
+# Validate the governance surface locally (the same check CI runs).
+python .github/scripts/CheckRepo.py
+
+# Enforce the lint warning budget (the ratchet contract; budget 0).
+python tools/RunLintBudget.py
+```
+
+## 11. Build the Documentation Locally (Optional)
+
+```bash
+# Install the pinned documentation toolchain.
+pip install -r docs/requirements.txt
+
+# Build the ReadTheDocs pages locally into _build/.
+sphinx-build -M html docs _build
+
+# Package a release archive locally with its SHA-256 checksum (the local twin
+# of the release workflow; writes ReleaseArtifacts/ and SHA256SUMS.txt).
+python tools/PackageRelease.py --version 2026-12-07
+```

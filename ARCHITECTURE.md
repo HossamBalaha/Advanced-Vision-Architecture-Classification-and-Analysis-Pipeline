@@ -50,6 +50,7 @@ execution sequence itself lives in `Commands.md`, and the per-phase behavior det
 | 14    | `Phase14_DatasetCartographyLabelNoise.py`         | Cartography plane, learnability regions, and the label-noise audit                                                                   | `RawResults.csv`, detailed predictions          | `<Exp>/DatasetCartography`                                                                  |
 | 15    | `Phase15_SelectivePredictionRiskCoverage.py`      | Risk-coverage curves, AURC/E-AURC, coverage at target accuracy                                                                       | `RawResults.csv`, detailed predictions          | `<Exp>/SelectivePrediction`                                                                 |
 | 16    | `Phase16_AccuracyEfficiencyParetoFront.py`        | Cross-model accuracy-vs-efficiency Pareto fronts (validated latency, recounted GFLOPs)                                               | `RawResults.csv`, dataset                       | `AccuracyEfficiencyPareto` (results root)                                                   |
+| 17    | `Phase17_OrdinalAgreementAnalysis.py`             | Ordinal agreement of every exported confusion matrix (weighted kappa family, error-distance profile, per-class drift)                | `RawResults.csv`, confusion matrices            | `OrdinalAgreementAnalysis` (results root)                                                   |
 | Alt 1 | `AltPhase1_ModelZooIndividualExperiments.py`      | The alternative model-zoo study: every architecture as its own complete experiment, ranked with McNemar tests                        | `config.pytorch.yaml`, dataset                  | `ViT-ModelZoo_<Timestamp>/` study folders                                                   |
 | Alt 2 | `AltPhase2_TopKFusionStudy.py`                    | The alternative top-K fusion study (soft/hard voting, geometric, Borda, stacking, SE-attention)                                      | zoo study folders                               | `ViT-ModelZoo-Fusion_<Timestamp>/` study folders                                            |
 
@@ -132,10 +133,29 @@ aggregate, and prints the resolved inputs before computing so every run is repro
 | `CODE_OF_CONDUCT.md`        | The community code of conduct (Contributor Covenant 2.1)                               |
 | `SECURITY.md`               | The security policy and the vulnerability reporting contact                            |
 | `DISCLAIMER.md`             | The research-use, medical, and data-privacy caveats                                    |
-| `Phase*.py`, `AltPhase*.py` | The phase scripts (the only executable code; no `src/` or `tools/` directory)          |
+| `Phase*.py`, `AltPhase*.py` | The research phase scripts (the research code; no `src/` package)                      |
+| `scripts/VerifyConfig.py`   | The pre-run configuration validator (essential keys, types, placeholders)              |
+| `tools/RunLintBudget.py`    | The lint ratchet enforcement against `.lint-warning-budget`                            |
+| `tools/PackageRelease.py`   | The local twin of the release workflow's archive packaging                             |
+| `.github/`                  | The workflows (CI, GitHub Pages, release), the bot configs, and the issue templates    |
+| `docs/`                     | The ReadTheDocs handbook sources and the GitHub Pages site (HTML, SEO files, QR)       |
+| `agents/`                   | The agent-workspace directory (outputs ignored; scripts preserved)                     |
+| `UPDATES.md`                | The known-issues, workarounds, and fixes tracker (single-writer policy)                |
+| `IP_NOTICE.md`              | The ideas-protection notice matching the license                                       |
+| `.env.example`              | The no-secrets environment template (every entry optional)                             |
+| `.readthedocs.yaml`         | The ReadTheDocs build wiring                                                           |
+| `.lint-warning-budget`      | The lint warning budget (the ratchet contract)                                         |
+| `robots.txt`                | The crawler policy for any hosting of the repository                                   |
 
 Repository metadata and community files are part of the working copy: the `LICENSE` file states the full
 Academic and Non-Commercial terms of the policy summarized in the README, `CITATION.cff` provides the citation
 metadata rendered by GitHub's "Cite this repository" button, and the community files (`CONTRIBUTING.md`,
-`CODE_OF_CONDUCT.md`, `SECURITY.md`, `ATTRIBUTION.md`, `DISCLAIMER.md`) document the contribution process, the
-conduct expectations, the security reporting, the credits, and the usage caveats.
+`CODE_OF_CONDUCT.md`, `SECURITY.md`, `ATTRIBUTION.md`, `DISCLAIMER.md`, `UPDATES.md`, `IP_NOTICE.md`) document the
+contribution process, the conduct expectations, the security reporting, the credits, the usage caveats, the
+known-issues tracking, and the ideas-protection boundary.
+
+The documentation surface rides beside them: `docs/` holds both the ReadTheDocs handbook (built with Sphinx,
+MyST, and Furo; wired by `.readthedocs.yaml`) and the GitHub Pages project site (validated and published by
+`.github/workflows/gh-pages.yml`), `.github/workflows/ci.yml` runs the syntax/configuration/governance checks on
+every push and pull request, `.github/workflows/release.yml` packages the tag-gated releases, and `.github/`
+carries the Dependabot and funding configuration plus the issue intake templates.

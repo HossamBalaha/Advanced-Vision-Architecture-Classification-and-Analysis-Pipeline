@@ -143,7 +143,9 @@ celerybeat.pid
 *.sage.py
 
 # Environments
-.env
+# Every local secrets file is ignored while the documented template stays tracked.
+.env*
+!.env.example
 .venv
 env/
 venv/
@@ -200,6 +202,14 @@ optuna_study.db
 
 # Agent workspace scratch outputs (keep the scripts, ignore their outputs)
 agents/Output/
+agents/shots/
+
+# Local release packaging artifacts produced by tools/PackageRelease.py
+ReleaseArtifacts/
+SHA256SUMS.txt
+
+# ReadTheDocs local build output
+_build/
 
 # OS files
 .DS_Store

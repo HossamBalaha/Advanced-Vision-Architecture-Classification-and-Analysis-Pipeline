@@ -1,0 +1,40 @@
+# Pipeline lint warning budget — the ratchet contract.
+#
+# `python tools/RunLintBudget.py` runs the lint pass (pyflakes when
+# installed, compileall otherwise) over the repository's Python sources
+# and compares the warning count against the number on the last
+# non-comment line of this file. The contract:
+#
+#   - Errors ALWAYS fail the run, budget or no budget.
+#   - Warnings fail the run only when the total count EXCEEDS this
+#     budget — which means zero NEW warnings are allowed, ever.
+#   - The budget may only move DOWN: fix some warnings, verify
+#     `python tools/RunLintBudget.py` reports the new lower count, then
+#     lower the number here to match. Raising it requires explicit
+#     justification in the change that touches this file.
+#
+# Why a budget instead of "fix all 71 now": the debt is concentrated in
+# categories where mechanical fixes are genuinely risky —
+#   65 x "may be undefined, or defined from star imports" — Phase 1
+#        intentionally consumes the HMB model zoo through
+#        `from HMB.PyTorchClassificationModelsZoo import *` (the shared
+#        engine surface the phases were refactored onto); the flagged
+#        names (numpy, Path, Optional, Dict, …) all resolve at runtime
+#        through that star import. Rewriting the import surface would be
+#        a structural refactor of the research code, not a mechanical
+#        fix, and is deliberately left out of the ratchet.
+#    1 x "'import *' used; unable to detect undefined names" — the same
+#        star import, announced.
+#    5 x unused local variables in Phase 1 / Phase 6 (numSplits,
+#        filename, topoWassersteinCriterion, tsneMetrics, umapMetrics) —
+#        pre-existing locals whose removal touches the research code's
+#        logic blocks; each needs its own verified change.
+# Blindly "fixing" these in one pass is exactly the kind of sweep that
+# causes regressions the research phases cannot catch in CI. The ratchet
+# lets the debt shrink safely over time.
+#
+# Baseline recorded 2026-12-07: 71 warnings, 0 errors (pyflakes 4.1.0).
+# 2026-12-07 (first pass): lowered from 73 — the repository tools' own
+# unused imports (the checker's `sys`, Phase 17's `os`) were removed,
+# taking the total from 73 to 71 with zero functional change.
+71

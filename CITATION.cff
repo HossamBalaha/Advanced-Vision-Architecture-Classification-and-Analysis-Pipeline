@@ -1,19 +1,25 @@
 # This CITATION.cff file describes the software for citation purposes.
 # It follows the Citation File Format (CFF) specification version 1.2.0.
-# After creating the public GitHub repository, add its URL under
-# repository-code and repository-artifact so the citation renders with it.
+# GitHub renders this file in the repository's "Cite this repository"
+# dialog. The `version` and `date-released` fields follow the repository's
+# CHANGELOG.md; the release workflow (.github/workflows/release.yml)
+# refuses a tag whose version does not match the one below, so citation
+# and release can never drift apart.
 cff-version: 1.2.0
 message: "If you use this Advanced Vision Architecture Classification and Analysis Pipeline in your research, please cite it using the metadata in this file."
 type: software
 title: "Advanced Vision Architecture Classification and Analysis Pipeline"
-version: "2026-12-04"
-date-released: "2026-12-02"
+version: "2026-12-07"
+date-released: "2026-12-07"
 authors:
   - given-names: "Hossam Magdy"
     family-names: "Balaha"
+    orcid: "https://orcid.org/0000-0002-0686-4411"
     email: "h3ossam@gmail.com"
     affiliation: "Bioengineering Department, J.B. Speed School of Engineering, University of Louisville, USA"
     website: "https://hossambalaha.github.io/"
+repository-code: "https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline"
+url: "https://github.com/HossamBalaha/Advanced-Vision-Architecture-Classification-and-Analysis-Pipeline"
 keywords:
   - "vision transformer"
   - "image classification"
